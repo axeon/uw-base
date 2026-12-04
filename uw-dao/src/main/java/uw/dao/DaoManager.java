@@ -1711,7 +1711,7 @@ public class DaoManager {
     private <T> ResponseData<T> responseError(T data, TransactionException e) {
         // 记录错误日志
         logger.error(e.getMessage(), e);
-        // 堆栈会暴露类名、包结构与 SQL：只在 dev/debug 环境随提示语返回，其他环境只返回固定文案
+        // 堆栈会暴露类名、包结构与 SQL：只在 dev/debug/test 环境随提示语返回，其他环境只返回固定文案
         if (DaoPropertiesManager.isDevProfile()) {
             return ResponseData.error(data, DaoResponseCode.TRANSACTION_ERROR.getCode(),
                     DaoResponseCode.TRANSACTION_ERROR.getLocalizedMessage() + ExceptionUtils.exceptionToString(e));

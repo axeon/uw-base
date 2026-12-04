@@ -40,7 +40,7 @@ public final class DaoPropertiesManager {
     private static volatile UwDaoProperties properties;
 
     /**
-     * 是否为 dev/debug 环境（Spring 装配时按 profile 判定）：是则数据库异常的响应提示语带完整堆栈。
+     * 是否为 dev/debug/test 环境（Spring 装配时按 profile 判定）：是则数据库异常的响应提示语带完整堆栈。
      */
     private static volatile boolean devProfile = false;
 
@@ -66,16 +66,16 @@ public final class DaoPropertiesManager {
     }
 
     /**
-     * @return 是否为 dev/debug 环境
+     * @return 是否为 dev/debug/test 环境
      */
     public static boolean isDevProfile() {
         return devProfile;
     }
 
     /**
-     * 设置是否为 dev/debug 环境（仅 Spring 装配时调用）。
+     * 设置是否为 dev/debug/test 环境（仅 Spring 装配时调用）。
      *
-     * @param devProfile 是否为 dev/debug 环境
+     * @param devProfile 是否为 dev/debug/test 环境
      */
     public static void setDevProfile(boolean devProfile) {
         DaoPropertiesManager.devProfile = devProfile;

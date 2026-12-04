@@ -32,6 +32,7 @@ import org.springframework.context.EnvironmentAware;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.env.Environment;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * spring启动配置文件.
@@ -47,6 +48,9 @@ public class UwDaoAutoConfiguration {
      * 日志.
      */
     private static final Logger log = LoggerFactory.getLogger(UwDaoAutoConfiguration.class);
+
+    /** 返回堆栈的 profile：非生产环境。 */
+    private static final Set<String> DEV_PROFILES = Set.of("dev", "debug", "test");
 
 
     public UwDaoAutoConfiguration(ApplicationContext context, UwDaoProperties daoConfig, final ClientResources clientResources) {
@@ -65,9 +69,9 @@ public class UwDaoAutoConfiguration {
             log.warn("uw-dao start failed, because the config missing!!! ");
             return;
         }
-        // 检测环境：dev/debug 下数据库异常的响应提示语带完整堆栈（与 Swagger 开关同口径）
+        // 检测环境：dev/debug/test（非生产）下数据库异常的响应提示语带完整堆栈
         DaoPropertiesManager.setDevProfile(Arrays.stream(context.getEnvironment().getActiveProfiles())
-                .anyMatch(profile -> "dev".equals(profile) || "debug".equals(profile)));
+                .anyMatch(DEV_PROFILES::contains));
         log.info("uw-dao detecting profile: {}, devProfile={}", Arrays.toString(context.getEnvironment().getActiveProfiles()),
                 DaoPropertiesManager.isDevProfile());
 

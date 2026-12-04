@@ -16,6 +16,7 @@ import uw.common.util.ExceptionUtils;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.Set;
 
 /**
  * 全局异常处理器。
@@ -23,7 +24,7 @@ import java.util.Arrays;
  * 捕获所有未处理的异常，按异常类型映射为对应的 HTTP 状态码，并统一返回 {@code ResponseData} 错误响应。
  * 认证类异常（TokenInvalid/Expired/Perm 等）映射为各自的业务状态码，其它异常统一为 500。
  * <p>
- * 500 的提示语只含 IP、请求路径、方法与异常摘要；完整堆栈仅在 dev/debug 环境（同 Swagger 开关口径）随 data 返回，其他环境只写日志。
+ * 500 的提示语只含 IP、请求路径、方法与异常摘要；完整堆栈仅在 dev/debug/test 环境（非生产）随 data 返回，其他环境只写日志。
  *
  * @author axeon
  */
@@ -31,12 +32,15 @@ import java.util.Arrays;
 public class GlobalExceptionAdvice {
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionAdvice.class);
 
-    /** 是否为 dev/debug 环境：是则 500 响应的 data 带完整堆栈。 */
+    /** 返回堆栈的 profile：非生产环境。 */
+    private static final Set<String> DEV_PROFILES = Set.of("dev", "debug", "test");
+
+    /** 是否为 dev/debug/test 环境：是则 500 响应的 data 带完整堆栈。 */
     private final boolean stackToResponse;
 
     public GlobalExceptionAdvice(Environment environment) {
         stackToResponse = Arrays.stream(environment.getActiveProfiles())
-                .anyMatch(profile -> "dev".equals(profile) || "debug".equals(profile));
+                .anyMatch(DEV_PROFILES::contains);
         log.info("Init GlobalExceptionAdvice. stackToResponse={}", stackToResponse);
     }
 
@@ -46,7 +50,7 @@ public class GlobalExceptionAdvice {
      * @param ex       抛出的异常
      * @param request  HTTP 请求
      * @param response HTTP 响应
-     * @return 统一的 {@code ResponseData} 错误响应（只含状态码与含 IP/路径/方法/异常摘要的提示语）；500 在 dev/debug 环境时 data 为完整堆栈、否则为 null；IO 异常（客户端断开）返回 null
+     * @return 统一的 {@code ResponseData} 错误响应（只含状态码与含 IP/路径/方法/异常摘要的提示语）；500 在 dev/debug/test 环境时 data 为完整堆栈、否则为 null；IO 异常（客户端断开）返回 null
      */
     @ExceptionHandler({Throwable.class})
     public ResponseData<String> exceptionHandle(Throwable ex, HttpServletRequest request, HttpServletResponse response) {
@@ -78,7 +82,7 @@ public class GlobalExceptionAdvice {
             //其它错误都当做500类异常。
             response.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
             //500类异常，要打印到日志里。
-            //堆栈会暴露类名、包结构与框架版本：生产环境只进日志；dev/debug 环境放进 data，便于联调时直接定位
+            //堆栈会暴露类名、包结构与框架版本：生产环境只进日志；dev/debug/test 环境放进 data，便于联调时直接定位
             log.error(msg, ex);
             if (stackToResponse) {
                 data = ExceptionUtils.exceptionToString(ex);

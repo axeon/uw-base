@@ -17,7 +17,7 @@ import java.io.IOException;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 全局异常处理器：500 的提示语保留 IP、请求路径、方法与异常摘要且不含堆栈，完整堆栈仅在 dev/debug 环境随 data 返回；各类认证异常映射到各自的状态码。
+ * 全局异常处理器：500 的提示语保留 IP、请求路径、方法与异常摘要且不含堆栈，完整堆栈仅在 dev/debug/test 环境随 data 返回；各类认证异常映射到各自的状态码。
  * 不起 Spring 容器，请求/响应用 Spring 的测试实现。
  */
 class GlobalExceptionAdviceTest {
@@ -26,10 +26,10 @@ class GlobalExceptionAdviceTest {
      * 其他异常（500）：状态码 500，提示语含 IP、请求路径、方法与异常摘要，不含堆栈行。
      *
      * @param profiles 生效的 profile
-     * @param withData dev/debug 环境 data 为完整堆栈，其他环境为空
+     * @param withData dev/debug/test 环境 data 为完整堆栈，其他环境为空
      */
     @ParameterizedTest
-    @CsvSource(value = {"'dev',true", "'debug',true", "'dev,custom',true", "'test',false", "'prod',false", "'',false"})
+    @CsvSource(value = {"'dev',true", "'debug',true", "'test',true", "'dev,custom',true", "'uat',false", "'prod',false", "'',false"})
     void uncaughtException_returns500(String profiles, boolean withData) {
         MockHttpServletResponse response = new MockHttpServletResponse();
         IllegalStateException ex = new IllegalStateException("boom");

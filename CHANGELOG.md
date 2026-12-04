@@ -1,3 +1,17 @@
+# 2026.1200.0002 版本升级说明
+
+uw-dao 5.3.81、uw-auth-service 6.2.92（异常响应带堆栈的环境口径纳入 `test`）。
+
+## uw-auth-service（6.2.92）
+1. `GlobalExceptionAdvice` 返回 500 堆栈的 profile 由 `dev`/`debug` 扩为 `dev`/`debug`/`test`；`test` 环境下 `data` 为完整堆栈。
+
+## uw-dao（5.3.81）
+1. 数据库异常提示语带堆栈的 profile 由 `dev`/`debug` 扩为 `dev`/`debug`/`test`；`test` 环境下恢复返回异常详情（完整堆栈）。
+
+## 升级注意
+1. 1200.0001 的"非 dev/debug 环境只返回固定文案"对 `test` 不再适用：dev 环境的容器以 `test` profile 运行，升级后 dev 上两处堆栈开关生效。
+2. 用 `test` profile 的环境都会把堆栈返回给客户端，请勿用 `test` profile 承载对外服务。
+
 # 2026.1200.0001 版本升级说明
 
 uw-dao 5.3.80、uw-auth-service 6.2.91（异常响应在 dev/debug 环境带完整堆栈）。

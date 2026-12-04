@@ -1,3 +1,22 @@
+# 2026.1200.0000 版本升级说明
+
+uw-auth-service 6.2.90（鉴权四项修订）+ 依赖管理升级（nacos-client、commons-lang3）。
+
+## uw-auth-service（6.2.90）
+1. 权限码改用命中的路由模板 + 请求方法（如 `/user/{id}/list:GET`），与注册权限时的口径一致：带路径变量的接口可以使用 `AuthType.PERM/SUDO`（原按实际请求 URI 匹配，带路径变量时无法命中）。模板取自 Spring 查找 Handler 时写入的请求属性，不额外做匹配；操作日志仍记录实际请求 URI。权限表里已是模板形式，存量数据无需迁移。
+2. 匿名 Token（`AuthServiceHelper.genAnonymousToken`）解析后的 Token 类型由 `TEMP(0)` 改为 `NONE(-1)`：只能访问 `AuthType.NONE` 的公开接口，不再通过所有 `TEMP` 接口。`TEMP` 接口仅认证中心签发的临时 Token 可访问。
+3. 鉴权响应码无法识别（含空码）时转为 `TokenServiceException`（503）拒绝，提示语带回原始码与信息（`[code=xxx]原信息`）并打一条 WARN；此前不写响应，表现为空的 200。
+4. `GlobalExceptionAdvice` 对 500 不再向客户端返回堆栈（`data` 为空），完整堆栈只写服务端日志；提示语仍含客户端 IP、请求路径、方法与异常摘要。
+5. 新增单测 4 个类（异常处理、响应码转换、过滤器权限码、匿名 Token 访问范围）。
+
+## 依赖管理
+1. `nacos-client` 3.3.0 → 3.3.1。
+2. `commons-lang3` 3.20.0 → 3.22.0。
+
+## 升级注意
+1. 第 1 项把鉴权口径由实际请求 URI 换成路由模板。不带路径变量的接口两者等价（服务不带 servlet 上下文路径时）。建议先升级 uw-auth-center 并在 dev 回归登录与带权限接口，再升级其余服务。
+2. 第 2 项之后，依赖匿名 Token 调用的接口必须是 `AuthType.NONE`；白名单接口若声明为 `TEMP` 需改为 `NONE`。
+
 # 2026.1000.0023 版本升级说明
 
 uw-auth-service 6.2.89（查无数据返回 404 + 应用注册成功事件）。

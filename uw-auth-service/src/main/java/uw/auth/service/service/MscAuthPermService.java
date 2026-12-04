@@ -105,11 +105,11 @@ public class MscAuthPermService {
      *
      * @param authTokenData   当前请求的 Token 数据，null 时直接拒绝
      * @param mscPermDeclare  接口上的权限声明注解
-     * @param uri             权限 code（请求 URI + ":" + 请求方法）
+     * @param permCode        权限 code（命中的路由模板 + ":" + 请求方法，与注册权限时的口径一致）
      * @return 校验通过返回成功，否则返回对应的错误响应（403/503/426 等）
      */
-    public ResponseData<?> hasPerm(AuthTokenData authTokenData, MscPermDeclare mscPermDeclare, String uri) {
-        //没有加注解或者uri为空的，直接返回true。从调用关系看，貌似不会为null。
+    public ResponseData<?> hasPerm(AuthTokenData authTokenData, MscPermDeclare mscPermDeclare, String permCode) {
+        //没有加注解的，直接返回true。从调用关系看，貌似不会为null。
         //优先判定主要是为了尽量直通。
         if (mscPermDeclare == null) {
             return RESPONSE_SUCCESS;
@@ -154,7 +154,7 @@ public class MscAuthPermService {
                     logger.warn("应用权限数据尚未初始化完成，请稍后重试!");
                     return RESPONSE_SERVICE_UNAVAILABLE;
                 }
-                if (authTokenData.getTokenType() >= TokenType.COMMON.getValue() && checkTokenPermSet(authTokenData.getPermSet(), uri)) {
+                if (authTokenData.getTokenType() >= TokenType.COMMON.getValue() && checkTokenPermSet(authTokenData.getPermSet(), permCode)) {
                     return RESPONSE_SUCCESS;
                 } else {
                     return RESPONSE_FORBIDDEN;
@@ -168,7 +168,7 @@ public class MscAuthPermService {
                     logger.warn("应用权限数据尚未初始化完成，请稍后重试!");
                     return RESPONSE_SERVICE_UNAVAILABLE;
                 }
-                if (!checkTokenPermSet(authTokenData.getPermSet(), uri)) {
+                if (!checkTokenPermSet(authTokenData.getPermSet(), permCode)) {
                     return RESPONSE_FORBIDDEN;
                 } else {
                     return RESPONSE_SUCCESS;
@@ -198,14 +198,14 @@ public class MscAuthPermService {
     }
 
     /**
-     * 检查 Token 权限集合中是否包含目标 URI 对应的权限。
+     * 检查 Token 权限集合中是否包含目标接口对应的权限。
      *
      * @param permSet Token 携带的权限 ID 集合
-     * @param uri     权限 code
+     * @param permCode 权限 code（路由模板 + ":" + 请求方法）
      * @return true 表示权限命中
      */
-    private boolean checkTokenPermSet(Set<Integer> permSet, String uri) {
-        Integer permId = appPermMap.get(uri);
+    private boolean checkTokenPermSet(Set<Integer> permSet, String permCode) {
+        Integer permId = appPermMap.get(permCode);
         return permSet != null && permId != null && permSet.contains(permId);
     }
 

@@ -266,7 +266,9 @@ public class AuthServiceHelper {
     /**
      * 生成匿名用户token。
      *
-     * @return
+     * @param saasId 运营商Id
+     * @param mchId  商户Id
+     * @return 匿名用户token（不含 Authorization 头的 {@code Bearer } 前缀）
      */
     public static String genAnonymousToken(long saasId, long mchId) {
         return String.valueOf(UserType.ANY.getValue()) + AuthServiceConstants.TOKEN_ACCESS_TYPE_SEPARATOR + mchId + "!0@" + saasId;
@@ -874,10 +876,14 @@ public class AuthServiceHelper {
     /**
      * 解析匿名用户token。
      *
-     * @return
+     * @param tokenData token 中用户类型分隔符之后的部分（{@code mchId!0@saasId}）
+     * @return 匿名用户数据（类型为 NONE，自报的商户与运营商照常带出，格式不合法时为默认值）
      */
     private static AuthTokenData parseAnonymousToken(String tokenData) {
         AuthTokenData authToken = new AuthTokenData();
+        //匿名token是客户端自报的访客标识（无签名、不过期），只允许访问不鉴权(NONE)的接口：
+        //类型置NONE后，TEMP/USER/PERM/SUDO按tokenType做的门槛它都过不了
+        authToken.setTokenType(TokenType.NONE.getValue());
         //先给定默认值
         authToken.setSaasId(-1);
         authToken.setMchId(-1);

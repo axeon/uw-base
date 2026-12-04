@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import uw.auth.service.constant.AuthServiceConstants;
 import uw.auth.service.exception.*;
 import uw.common.response.ResponseData;
-import uw.common.util.ExceptionUtils;
 
 import java.io.IOException;
 
@@ -37,14 +36,13 @@ public class GlobalExceptionAdvice {
      * @param ex       抛出的异常
      * @param request  HTTP 请求
      * @param response HTTP 响应
-     * @return 统一的 {@code ResponseData} 错误响应；IO 异常（客户端断开）返回 null
+     * @return 统一的 {@code ResponseData} 错误响应（只含状态码与含 IP/路径/方法/异常摘要的提示语，不含堆栈）；IO 异常（客户端断开）返回 null
      */
     @ExceptionHandler({Throwable.class})
     public ResponseData<String> exceptionHandle(Throwable ex, HttpServletRequest request, HttpServletResponse response) {
         //针对不同类型异常，设置不同的详细消息。
         String userIp = request.getRemoteAddr();
         String msg = "UserIp: [" + userIp + "], Request Path: [" + request.getRequestURI() + "], Method: [" + request.getMethod() + "], Msg: " + ex.toString();
-        String data = null;
         // 针对ErrorResponse异常，设置不同的状态码。
         if (ex instanceof ErrorResponse errorResponse) {
             response.setStatus(errorResponse.getStatusCode().value());
@@ -69,10 +67,10 @@ public class GlobalExceptionAdvice {
             //其它错误都当做500类异常。
             response.setStatus(HttpStatus.INTERNAL_SERVER_ERROR.value());
             //500类异常，要打印到日志里。
+            //完整堆栈只进日志，不返回给客户端（会暴露类名、包结构与框架版本）；IP、路径、方法与异常摘要保留，便于对照日志排查
             log.error(msg, ex);
-            data = ExceptionUtils.exceptionToString(ex);
         }
-        return ResponseData.error(data, "http.status." + response.getStatus(), msg);
+        return ResponseData.error(null, "http.status." + response.getStatus(), msg);
     }
 
 }

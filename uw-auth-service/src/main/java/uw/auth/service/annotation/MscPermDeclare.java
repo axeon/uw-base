@@ -14,9 +14,8 @@ import java.lang.annotation.*;
  * 据此完成 Token 校验、权限判定与操作日志记录；应用启动时 {@code MscAppUpdateService}
  * 会扫描本注解并将权限信息注册到 auth-center。
  * <p>
- * <b>注意</b>：权限控制基于「精确请求 URI + 请求方法」匹配，<b>不支持路径变量</b>。
- * 带 {@code {id}} 等路径变量的接口不应使用 {@link AuthType#PERM}/{@link AuthType#SUDO}，
- * 否则权限无法命中。
+ * 权限码为「路由模板 + 请求方法」（如 {@code /user/{id}/list:GET}），注册与鉴权口径一致，
+ * 带路径变量的接口同样可以使用 {@link AuthType#PERM}/{@link AuthType#SUDO}。
  *
  * @author axeon
  * @see UserType
@@ -45,7 +44,7 @@ public @interface MscPermDeclare {
     /**
      * 自定义权限标识，通常是 URI 前缀（如一级菜单）。
      * <p>
-     * 一般方法级权限无需显式指定，框架会自动使用「请求 URI + 请求方法」作为权限 code。
+     * 一般方法级权限无需显式指定，框架会自动使用「路由模板 + 请求方法」作为权限 code。
      * 仅类级菜单声明时需要，用于在 auth-center 注册一级菜单路径。
      *
      * @return 权限标识

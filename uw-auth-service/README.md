@@ -151,8 +151,8 @@ public @interface MscPermDeclare {
 
 | 授权类型 | 值 | 说明        |
 |------|---|-----------|
-| NONE | 0 | 不验证鉴权     |
-| TEMP | 1 | 临时授权      |
+| NONE | 0 | 不验证鉴权（匿名 token 只能访问这一类接口） |
+| TEMP | 1 | 临时授权：仅认证中心签发的临时 Token（登录中间态）可访问 |
 | USER | 2 | 仅验证用户类型   |
 | PERM | 3 | 验证用户类型和权限 |
 | SUDO | 6 | 超级用户权限    |
@@ -218,8 +218,10 @@ public @interface MscPermDeclare {
 | TokenExpiredException | 498     | Token已过期 |
 | TokenPermException    | 403     | 权限不足     |
 | TokenPayException     | 402     | 需要支付     |
-| TokenServiceException | 503     | 服务不可用    |
+| TokenServiceException | 503     | 服务不可用；鉴权响应码无法识别时也按此拒绝，提示语带回原始码与信息 |
 | TokenSudoException    | 426     | 需要SUDO权限 |
+
+其他未捕获的异常返回 500：提示语含客户端 IP、请求路径、请求方法与异常摘要，**不含堆栈**（完整堆栈只写服务端日志）。
 
 ---
 
@@ -270,9 +272,10 @@ public class UserAdminController {
 ```
 
 > ⚠️ **权限匹配约束**
-> - 权限控制基于「精确请求 URI + 请求方法」，**不支持路径变量**（如 `/user/{id}`）。
->   带 `{id}` 等路径变量的接口请使用 `auth = AuthType.NONE/USER`，或拆分为固定路径，
->   否则 `auth = AuthType.PERM/SUDO` 的权限校验将无法命中。
+> - 权限码为「路由模板 + 请求方法」（如 `/user/{id}/list:GET`），注册与鉴权口径一致，
+>   带路径变量的接口同样可以使用 `auth = AuthType.PERM/SUDO`。
+> - 匿名 token（`AuthServiceHelper.genAnonymousToken` 生成的访客标识）解析后 Token 类型为 `NONE`，
+>   只能访问 `auth = AuthType.NONE` 的接口；`TEMP` 接口留给认证中心签发的临时 Token。
 > - `user()` 为**单值**，必须精确匹配一种用户类型，不支持数组形式（如 `user = {A, B}` 无法编译）。
 > - 不同用户类型的访问需求请通过拆分接口实现。
 

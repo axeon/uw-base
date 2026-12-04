@@ -10,6 +10,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerExceptionResolver;
+import org.springframework.web.servlet.HandlerMapping;
 import org.springframework.web.servlet.HandlerExecutionChain;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import uw.auth.service.AuthServiceHelper;
@@ -48,7 +49,7 @@ import java.util.concurrent.atomic.LongAdder;
  *   <li>解析 {@code @MscPermDeclare} 注解，校验 Token、判定用户类型与权限</li>
  *   <li>按注解的 {@link ActionLog} 级别创建并填充操作日志，请求结束后发送到 ES / 数据库</li>
  * </ol>
- * 鉴权基于「精确请求 URI + 请求方法」，不支持路径变量的权限匹配。
+ * 鉴权基于「命中的路由模板 + 请求方法」判定权限，带路径变量的接口同样可以声明权限。
  *
  * @author axeon
  * @since 2018/2/6
@@ -199,9 +200,9 @@ public class AuthServiceFilter implements Filter {
                 // 取出tokenData
                 AuthTokenData authTokenData = authTokenDataResponse.getData();
                 // 鉴权开始。
-                // 注意：权限控制基于精确请求URI + 请求方法，不支持路径变量（如 /user/{id}）的权限匹配。
-                // 带路径变量的接口请勿使用 auth=PERM/SUDO，否则权限无法命中。
-                String permCode = uri + ":" + method;
+                // 权限码=命中的路由模板+请求方法，与注册权限时的口径一致，带路径变量的接口（如 /user/{id}）同样能命中。
+                // 模板是上一步查找Handler时Spring写入请求属性的，这里直接读取，不额外做匹配。
+                String permCode = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE) + ":" + method;
                 // 权限鉴权
                 ResponseData<?> authPermResponse = authPermService.hasPerm(authTokenData, mscPermDeclare, permCode);
                 // 鉴权异常直接抛出
@@ -234,7 +235,8 @@ public class AuthServiceFilter implements Filter {
                     mscActionLog.setMchId(authTokenData.getMchId());
                     mscActionLog.setGroupId(authTokenData.getGroupId());
                     mscActionLog.setUserType(authTokenData.getUserType());
-                    mscActionLog.setApiUri(permCode);
+                    //操作日志记实际请求URI（含具体的路径变量值），权限码只用于鉴权
+                    mscActionLog.setApiUri(uri + ":" + method);
                     mscActionLog.setApiName(apiName);
                     mscActionLog.setUserIp(userIp);
                     mscActionLog.setRequestDate(SystemClock.nowDate());
@@ -306,6 +308,8 @@ public class AuthServiceFilter implements Filter {
 
     /**
      * 将鉴权产生的 {@link ResponseData} 转换为异常并交由 {@link HandlerExceptionResolver} 处理。
+     * <p>
+     * 响应码未识别时转换为 503（提示语带回原始码与信息），保证鉴权失败一定有错误响应。
      *
      * @param httpServletRequest  HTTP 请求
      * @param httpServletResponse HTTP 响应
@@ -313,8 +317,6 @@ public class AuthServiceFilter implements Filter {
      */
     private void throwException(HttpServletRequest httpServletRequest, HttpServletResponse httpServletResponse, ResponseData<?> responseData) {
         RuntimeException ex = AuthExceptionHelper.convertException(responseData);
-        if (ex != null) {
-            exceptionResolver.resolveException(httpServletRequest, httpServletResponse, null, ex);
-        }
+        exceptionResolver.resolveException(httpServletRequest, httpServletResponse, null, ex);
     }
 }

@@ -221,7 +221,7 @@ public @interface MscPermDeclare {
 | TokenServiceException | 503     | 服务不可用；鉴权响应码无法识别时也按此拒绝，提示语带回原始码与信息 |
 | TokenSudoException    | 426     | 需要SUDO权限 |
 
-其他未捕获的异常返回 500：提示语含客户端 IP、请求路径、请求方法与异常摘要，**不含堆栈**（完整堆栈只写服务端日志）。
+其他未捕获的异常返回 500：提示语含客户端 IP、请求路径、请求方法与异常摘要，**不含堆栈**（完整堆栈写服务端日志）；dev/debug 环境下（与 Swagger 开关同口径）同时把完整堆栈放进 `data`，其他环境 `data` 为空。
 
 ---
 

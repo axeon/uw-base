@@ -259,7 +259,7 @@ uw:
 | 返回类型    | `ResponseData<T>`                               | 直接返回值                      |
 | 异常处理    | 异常封装在 `ResponseData` 中                          | 抛出 `TransactionException`  |
 | 查询无数据/更新0行 | 返回 `ResponseData.warnCode(DATA_NOT_FOUND_WARN)`，`getData()` 为 null | load 返回 `null`；更新返回 `0` |
-| 生产环境    | 异常只返回错误码，不泄漏 SQL/参数                              | 抛异常含完整 SQL+参数              |
+| 异常提示    | 非 dev/debug 环境只返回固定错误文案，不泄漏 SQL/参数；dev/debug 环境提示语带完整堆栈 | 抛异常含完整 SQL+参数              |
 | 事务/批量    | 直接 `beginTransaction()` / `beginBatchUpdate()`（委派 DaoFactory） | 直接 `beginTransaction()`    |
 | 适用场景    | 新项目、Spring MVC 服务层、Helper 静态工具类                 | 历史代码、细粒度异常控制               |
 

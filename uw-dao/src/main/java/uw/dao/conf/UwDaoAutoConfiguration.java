@@ -2,7 +2,6 @@ package uw.dao.conf;
 
 import io.lettuce.core.resource.ClientResources;
 import jakarta.annotation.PreDestroy;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
@@ -24,6 +23,7 @@ import uw.dao.sequence.FusionSequenceFactory;
 import uw.dao.util.DaoPropertiesManager;
 import uw.dao.service.DaoService;
 
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Map.Entry;
 import org.springframework.boot.context.properties.bind.Bindable;
@@ -65,24 +65,11 @@ public class UwDaoAutoConfiguration {
             log.warn("uw-dao start failed, because the config missing!!! ");
             return;
         }
-        // 检测环境
-        String[] activeProfiles = context.getEnvironment().getActiveProfiles();
-        for (String profile : activeProfiles) {
-            log.info("uw-dao detecting profile: {}", profile);
-            if (StringUtils.isNotBlank(profile)) {
-                profile = profile.trim().toLowerCase();
-                for (String prodProfile : daoConfig.getProdProfiles()) {
-                    if (profile.startsWith(prodProfile)) {
-                        daoConfig.setProdProfile(true);
-                        log.info("uw-dao detected prod profile: {}", profile);
-                        break;
-                    }
-                }
-                if (daoConfig.isProdProfile()) {
-                    break;
-                }
-            }
-        }
+        // 检测环境：dev/debug 下数据库异常的响应提示语带完整堆栈（与 Swagger 开关同口径）
+        DaoPropertiesManager.setDevProfile(Arrays.stream(context.getEnvironment().getActiveProfiles())
+                .anyMatch(profile -> "dev".equals(profile) || "debug".equals(profile)));
+        log.info("uw-dao detecting profile: {}, devProfile={}", Arrays.toString(context.getEnvironment().getActiveProfiles()),
+                DaoPropertiesManager.isDevProfile());
 
         //如果root配置没有，直接返回吧。
         ConnPoolConfig rootPoolConfig = daoConfig.getConnPool().getRoot();

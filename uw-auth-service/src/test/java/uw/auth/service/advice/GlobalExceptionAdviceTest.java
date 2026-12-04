@@ -1,8 +1,11 @@
 package uw.auth.service.advice;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.env.MockEnvironment;
 import org.springframework.mock.web.MockHttpServletResponse;
 import uw.auth.service.exception.TokenPermException;
 import uw.auth.service.exception.TokenServiceException;
@@ -14,23 +17,31 @@ import java.io.IOException;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 全局异常处理器：500 不向客户端返回堆栈，但保留 IP、路径、方法与异常摘要；各类认证异常映射到各自的状态码。
+ * 全局异常处理器：500 的提示语保留 IP、请求路径、方法与异常摘要且不含堆栈，完整堆栈仅在 dev/debug 环境随 data 返回；各类认证异常映射到各自的状态码。
  * 不起 Spring 容器，请求/响应用 Spring 的测试实现。
  */
 class GlobalExceptionAdviceTest {
 
     /**
-     * 其他异常（500）：状态码 500，data 为空，提示语含 IP、请求路径、方法与异常摘要，不含堆栈行。
+     * 其他异常（500）：状态码 500，提示语含 IP、请求路径、方法与异常摘要，不含堆栈行。
+     *
+     * @param profiles 生效的 profile
+     * @param withData dev/debug 环境 data 为完整堆栈，其他环境为空
      */
-    @Test
-    void uncaughtException_returns500WithoutStackTrace() {
+    @ParameterizedTest
+    @CsvSource(value = {"'dev',true", "'debug',true", "'dev,custom',true", "'test',false", "'prod',false", "'',false"})
+    void uncaughtException_returns500(String profiles, boolean withData) {
         MockHttpServletResponse response = new MockHttpServletResponse();
         IllegalStateException ex = new IllegalStateException("boom");
 
-        ResponseData<String> data = advice().exceptionHandle(ex, request(), response);
+        ResponseData<String> data = advice(profiles).exceptionHandle(ex, request(), response);
 
         assertThat(response.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR.value());
-        assertThat(data.getData()).isNull();
+        if (withData) {
+            assertThat(data.getData()).contains("IllegalStateException: boom").contains("at uw.auth.service.advice.GlobalExceptionAdviceTest");
+        } else {
+            assertThat(data.getData()).isNull();
+        }
         assertThat(data.getCode()).isEqualTo("http.status.500");
         assertThat(data.getMsg()).contains("10.0.0.9").contains("/saas/saas/load").contains("POST")
                 .contains("IllegalStateException: boom");
@@ -71,6 +82,14 @@ class GlobalExceptionAdviceTest {
     }
 
     GlobalExceptionAdvice advice() {
-        return new GlobalExceptionAdvice();
+        return advice("");
+    }
+
+    GlobalExceptionAdvice advice(String profiles) {
+        MockEnvironment environment = new MockEnvironment();
+        if (!profiles.isEmpty()) {
+            environment.setActiveProfiles(profiles.split(","));
+        }
+        return new GlobalExceptionAdvice(environment);
     }
 }

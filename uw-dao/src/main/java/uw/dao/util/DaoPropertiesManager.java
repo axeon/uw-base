@@ -20,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <p>261120 整改：由 conf.DaoPropertiesManager 改名移入 util（内部支撑设施，非公开 API 门面）；
  * 支撑 nacos 热更新（EnvironmentChangeEvent 重绑后同步，见 UwDaoAutoConfiguration）——
- * 查表类配置（connRoute/tableShard/prodProfiles）即时生效，连接池参数变更需重启（监听侧记 WARN 提示）。</p>
+ * 查表类配置（connRoute/tableShard）即时生效，连接池参数变更需重启（监听侧记 WARN 提示）。</p>
  *
  * @author axeon
  */
@@ -38,6 +38,11 @@ public final class DaoPropertiesManager {
      * 当前生效的 uw.dao 属性（volatile：热更新线程写入，静态工具线程并发读取）。
      */
     private static volatile UwDaoProperties properties;
+
+    /**
+     * 是否为 dev/debug 环境（Spring 装配时按 profile 判定）：是则数据库异常的响应提示语带完整堆栈。
+     */
+    private static volatile boolean devProfile = false;
 
 
     /**
@@ -61,10 +66,19 @@ public final class DaoPropertiesManager {
     }
 
     /**
-     * @return the isProdProfile
+     * @return 是否为 dev/debug 环境
      */
-    public static boolean isProdProfile() {
-        return properties != null && properties.isProdProfile();
+    public static boolean isDevProfile() {
+        return devProfile;
+    }
+
+    /**
+     * 设置是否为 dev/debug 环境（仅 Spring 装配时调用）。
+     *
+     * @param devProfile 是否为 dev/debug 环境
+     */
+    public static void setDevProfile(boolean devProfile) {
+        DaoPropertiesManager.devProfile = devProfile;
     }
 
     /**

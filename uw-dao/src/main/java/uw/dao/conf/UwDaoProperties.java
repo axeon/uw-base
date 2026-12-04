@@ -4,7 +4,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.data.redis.autoconfigure.DataRedisProperties;
 
 import java.util.LinkedHashMap;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -39,16 +38,6 @@ public class UwDaoProperties {
      * Redis配置（发号池专用连接，uw.dao.redis.*；null=不启用 Fusion 发号，降级纯 DB 发号）。
      */
     private DataRedisProperties redis = null;
-
-    /**
-     * 生产环境命名列表
-     */
-    private Set<String> prodProfiles = Set.of("prod", "stab", "prd", "stb");
-
-    /**
-     * 是否生产环境.
-     */
-    private boolean isProdProfile = false;
 
     public ConnPool getConnPool() {
         return connPool;
@@ -88,22 +77,6 @@ public class UwDaoProperties {
 
     public void setRedis(DataRedisProperties redis) {
         this.redis = redis;
-    }
-
-    public Set<String> getProdProfiles() {
-        return prodProfiles;
-    }
-
-    public void setProdProfiles(Set<String> prodProfiles) {
-        this.prodProfiles = prodProfiles;
-    }
-
-    public boolean isProdProfile() {
-        return isProdProfile;
-    }
-
-    public void setProdProfile(boolean prodProfile) {
-        isProdProfile = prodProfile;
     }
 
     /**

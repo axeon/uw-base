@@ -7,6 +7,7 @@ import uw.common.data.PageRowSet;
 import uw.common.dto.PageQueryParam;
 import uw.common.dto.QueryParam;
 import uw.common.response.ResponseData;
+import uw.common.util.ExceptionUtils;
 import uw.dao.util.DaoPropertiesManager;
 import uw.dao.constant.DaoResponseCode;
 import uw.dao.vo.QueryParamResult;
@@ -1710,12 +1711,12 @@ public class DaoManager {
     private <T> ResponseData<T> responseError(T data, TransactionException e) {
         // 记录错误日志
         logger.error(e.getMessage(), e);
-        // 生产环境，只返回错误码，不返回错误信息，防止攻击者获取到敏感信息
-        if (DaoPropertiesManager.isProdProfile()) {
-            return ResponseData.error(data, DaoResponseCode.TRANSACTION_ERROR);
-        } else {
-            return ResponseData.error(data, DaoResponseCode.TRANSACTION_ERROR.getCode(), DaoResponseCode.TRANSACTION_ERROR.getLocalizedMessage() + e.getMessage());
+        // 堆栈会暴露类名、包结构与 SQL：只在 dev/debug 环境随提示语返回，其他环境只返回固定文案
+        if (DaoPropertiesManager.isDevProfile()) {
+            return ResponseData.error(data, DaoResponseCode.TRANSACTION_ERROR.getCode(),
+                    DaoResponseCode.TRANSACTION_ERROR.getLocalizedMessage() + ExceptionUtils.exceptionToString(e));
         }
+        return ResponseData.error(data, DaoResponseCode.TRANSACTION_ERROR);
     }
 
 

@@ -1,3 +1,18 @@
+# 2026.1200.0001 版本升级说明
+
+uw-dao 5.3.80、uw-auth-service 6.2.91（异常响应在 dev/debug 环境带完整堆栈）。
+
+## uw-auth-service（6.2.91）
+1. `GlobalExceptionAdvice` 对 500 的响应：profile 含 `dev` 或 `debug` 时 `data` 为完整堆栈（`ExceptionUtils.exceptionToString`），其他环境 `data` 为空；提示语（客户端 IP、请求路径、方法、异常摘要）不变，堆栈仍写服务端日志。
+
+## uw-dao（5.3.80）
+1. 环境判定简化：由"按 `uw.dao.prod-profiles` 前缀名单判定生产环境"改为"是否 `dev`/`debug`"，`UwDaoProperties.prodProfiles` 与 `isProdProfile` 删除，`DaoPropertiesManager.isProdProfile()` 改为 `isDevDebugProfile()`。
+2. `DaoManager` 封装数据库异常（`TRANSACTION_ERROR`）：`dev`/`debug` 环境提示语带完整堆栈；其他环境只返回固定文案"数据库操作执行失败！"，不再拼接 `e.getMessage()`。`data` 仍为各方法的类型默认值。
+
+## 升级注意
+1. 环境判定口径与 Swagger 开关一致（精确匹配 `dev`/`debug`）。此前 `test`、`uat` 等非生产前缀的 profile 也能拿到数据库异常信息，升级后与生产一致只返回固定文案；如需排障信息，请给该环境加 `dev` 或 `debug` profile。
+2. nacos 等配置中若存在 `uw.dao.prod-profiles`，已是无效键，直接删除。
+
 # 2026.1200.0000 版本升级说明
 
 uw-auth-service 6.2.90（鉴权四项修订）+ 依赖管理升级（nacos-client、commons-lang3）。

@@ -9,6 +9,12 @@ uw-common-app 1.1.123（应用版本信息）+ 根 pom 收拢 `git-commit-id-mav
 ## 根 pom
 1. `git-commit-id-maven-plugin` 的配置收进 `pluginManagement`：`verbose=false`、`failOnNoGitDirectory=false`、`offline=true`、`abbrevLength=16`。下游 pom 仍需声明该插件（execution 由 `spring-boot-starter-parent` 绑定），声明后自动得到以上配置。
 
+## 测试
+1. 依赖 dev 中间件的测试类（uw-kv 的 Redis 测试、uw-dao 的发号器测试、uw-task 的 `UwTaskIntegrationTest`）按 `UW_TEST_*_PASSWORD` 环境变量决定是否执行，变量缺失时跳过。
+2. `LogClientReadModeTest` 删除写死的 500 秒 `Thread.sleep`，uw-log-es 单测由 8 分钟降到数秒。
+3. 根 pom 的 surefire 配置增加测试 JVM 时长上限 `uw.surefire.timeout`（默认 600 秒），超时判失败；随继承对下游生效，可用 `-Duw.surefire.timeout=0` 关闭。
+4. 新增 `script/test-env.py`（从 IDE 运行配置的 nacos 凭据导出测试环境变量），用法见 README「运行测试」。
+
 ## 升级注意
 1. 每个依赖 uw-common-app 的应用启动后都会多出 `GET /app/info`。权限声明为 `UserType.ANY` + `AuthType.USER`：只要求登录，不查权限表，也不会登记到 auth-center 的权限列表，无需给角色分配。
 2. 提交号缩写（`git.commit.id.abbrev`）由 7 位变为 16 位；接口输出的 `gitCommit` 始终是完整提交号，不受影响。

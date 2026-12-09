@@ -2,6 +2,7 @@ package uw.kv;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.SpringBootConfiguration;
@@ -20,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>覆盖：add/contains/remove/size、重复 add 的 member 语义、pop/random、list 全量、
  * 脏数据逐条跳过（符合 Kryo 批量读取安全规范）、keys/delete。</p>
  */
+@EnabledIfEnvironmentVariable(named = "UW_TEST_REDIS_PASSWORD", matches = ".+")
 @SpringBootTest(classes = GlobalHashSetRedisTest.TestApp.class)
 class GlobalHashSetRedisTest {
 

@@ -36,7 +36,6 @@ public class LogClientReadModeTest {
     @Test
     public void testLogTestData() {
         int count = 0;
-        long startTime = System.currentTimeMillis();
         while (count < 10000) {
             LogInterface logInterface = new LogInterface();
             logInterface.setInterfaceType(1);
@@ -53,12 +52,6 @@ public class LogClientReadModeTest {
             logClient.log(logInterface);
             count++;
         }
-        try {
-            Thread.sleep(500000);
-        } catch (InterruptedException e) {
-            throw new RuntimeException(e);
-        }
-        System.out.println("elapsed wall time " + (System.currentTimeMillis() - startTime));
     }
 
     @Test

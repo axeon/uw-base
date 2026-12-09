@@ -2,6 +2,7 @@ package uw.kv;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -13,6 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * {@link GlobalSortedSet} 真实 Redis 集成测试（延迟队列场景见 GlobalSortedSetDelayQueueTest，此处补齐其余能力）。
  */
+@EnabledIfEnvironmentVariable(named = "UW_TEST_REDIS_PASSWORD", matches = ".+")
 @SpringBootTest(classes = GlobalSortedSetRedisTest.TestApp.class)
 class GlobalSortedSetRedisTest {
 

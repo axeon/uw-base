@@ -20,6 +20,9 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <java.version>25</java.version>
+        <!-- 单模块测试 JVM 的总时长上限（秒）：连 dev 中间件的测试拿不到连接时会反复等超时而不报错，超过上限即判失败。
+             模块测试确实需要更久时用 -Duw.surefire.timeout=0 关闭或调大。 -->
+        <uw.surefire.timeout>600</uw.surefire.timeout>
         <spring-cloud.version>2026.0.0</spring-cloud.version>
         <okhttp.version>5.5.1</okhttp.version>
         <swagger.version>2.2.55</swagger.version>
@@ -374,6 +377,15 @@
                     <flattenMode>resolveCiFriendliesOnly</flattenMode>
                     <!-- inherited=插件默认语义（依赖版本按 DM 标准解析，pom 结构不动），显式压掉 pluginManagement 的 direct -->
                     <flattenDependencyMode>inherited</flattenDependencyMode>
+                </configuration>
+            </plugin>
+            <!-- 测试 JVM 时长上限（随继承生效于子模块与下游）：拿不到中间件连接的测试不会失败而是反复等超时，这里兜底判失败。
+                 缺 UW_TEST_*_PASSWORD 时依赖 dev 中间件的测试类已按环境变量跳过，不会走到超时。 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <forkedProcessTimeoutInSeconds>${uw.surefire.timeout}</forkedProcessTimeoutInSeconds>
                 </configuration>
             </plugin>
             <!-- 构建期防线：同名类出现在多个构件且内容不同即失败（okhttp 4.x/5.x 双份 okhttp3.Call、javax 与 jakarta 版

@@ -3,6 +3,7 @@ package uw.kv;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.SpringBootConfiguration;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>覆盖：抢锁与互斥、稳定标识续期、他主持有时返回非 Leader、Redis 锁值=instanceId（可排查性）、
  * "重启续回"语义（同 instanceId 的新注册立即续回原任期）。</p>
  */
+@EnabledIfEnvironmentVariable(named = "UW_TEST_REDIS_PASSWORD", matches = ".+")
 @SpringBootTest(classes = GlobalLeaderElectorRedisTest.TestApp.class)
 class GlobalLeaderElectorRedisTest {
 

@@ -1,6 +1,7 @@
 package uw.kv;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.SpringBootConfiguration;
@@ -26,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * </ol>
  * <p>需真实 Redis（见 test/resources/application.yml）。每个 case 用独立 setName 并在 finally 清理。
  */
+@EnabledIfEnvironmentVariable(named = "UW_TEST_REDIS_PASSWORD", matches = ".+")
 @SpringBootTest(classes = GlobalSortedSetDelayQueueTest.TestApp.class)
 class GlobalSortedSetDelayQueueTest {
 

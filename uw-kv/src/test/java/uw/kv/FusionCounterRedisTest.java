@@ -2,6 +2,7 @@ package uw.kv;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.SpringBootConfiguration;
@@ -33,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * </ol>
  * <p>每个 case 用独立 counterType（时间戳后缀）并在 @AfterEach 清理，不污染共享 key 空间。</p>
  */
+@EnabledIfEnvironmentVariable(named = "UW_TEST_REDIS_PASSWORD", matches = ".+")
 @SpringBootTest(classes = FusionCounterRedisTest.TestApp.class)
 class FusionCounterRedisTest {
 

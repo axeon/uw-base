@@ -4,6 +4,7 @@ import java.lang.reflect.Field;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import uw.task.conf.TaskMetaInfoManager;
@@ -22,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
  *
  * @author axeon
  */
+@EnabledIfEnvironmentVariable(named = "UW_TEST_RABBITMQ_PASSWORD", matches = ".+")
 @SpringBootTest(classes = UwTaskTestApplication.class)
 class UwTaskIntegrationTest {
 

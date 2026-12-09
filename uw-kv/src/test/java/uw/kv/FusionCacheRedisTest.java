@@ -2,6 +2,7 @@ package uw.kv;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -18,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * nullProtect 防穿透（保护期内不重复回源）、failProtect、过期后重载新值、put/invalidate/containsKey/putAll。</p>
  * <p>cacheWrapperMap 为静态注册表,每个 case 用独立 cacheName(时间戳后缀)隔离。</p>
  */
+@EnabledIfEnvironmentVariable(named = "UW_TEST_REDIS_PASSWORD", matches = ".+")
 @SpringBootTest(classes = FusionCacheRedisTest.TestApp.class)
 class FusionCacheRedisTest {
 

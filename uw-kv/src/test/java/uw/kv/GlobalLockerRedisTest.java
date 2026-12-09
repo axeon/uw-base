@@ -2,6 +2,7 @@ package uw.kv;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.boot.SpringBootConfiguration;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -12,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * {@link GlobalLocker} 分布式锁真实 Redis 集成测试。
  * <p>覆盖：互斥、CAS 解锁（错误 stamp 不误删）、重复解锁、锁过期再获取、keepLock 续期/重取、强制解锁。</p>
  */
+@EnabledIfEnvironmentVariable(named = "UW_TEST_REDIS_PASSWORD", matches = ".+")
 @SpringBootTest(classes = GlobalLockerRedisTest.TestApp.class)
 class GlobalLockerRedisTest {
 

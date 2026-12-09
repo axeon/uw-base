@@ -4,6 +4,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -31,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * @author axeon
  */
+@EnabledIfEnvironmentVariable(named = "UW_TEST_MYSQL_PASSWORD", matches = ".+")
 @SpringBootTest(classes = SeqTestApplication.class)
 @ActiveProfiles("seqtest")
 class FusionSequenceFactoryTest {

@@ -2,6 +2,7 @@ package uw.kv;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.SpringBootConfiguration;
@@ -23,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>覆盖：基本限流与超限剩余毫秒、跨窗口放行、负参/零参不限流、并发不超放（放行数严格 == requests）、
  * INCREX PXAT 主路径下的窗口 TTL 生效（dev Redis 8.8+）。</p>
  */
+@EnabledIfEnvironmentVariable(named = "UW_TEST_REDIS_PASSWORD", matches = ".+")
 @SpringBootTest(classes = GlobalFixedWindowRateLimiterRedisTest.TestApp.class)
 class GlobalFixedWindowRateLimiterRedisTest {
 

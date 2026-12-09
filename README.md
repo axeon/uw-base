@@ -484,6 +484,18 @@ public class UserCache {
 
 ---
 
+## 运行测试
+
+```bash
+eval "$(script/test-env.py)" && mvn test
+```
+
+- **`script/test-env.py`** 从 IDE 运行配置（工作区根 `.idea/workspace.xml`）取 nacos 凭据，登录后导出 `UW_TEST_MYSQL_PASSWORD` / `UW_TEST_REDIS_PASSWORD` / `UW_TEST_RABBITMQ_PASSWORD` / `UW_TEST_ES_PASSWORD` 与 `NACOS_*`、`LOG_ES_SERVER`；密码只进当前 shell 的环境变量，不落日志、不写入仓库。
+- **依赖 dev 中间件的测试类**（uw-kv 的 Redis 测试、uw-dao 的发号器测试、uw-task 的集成测试）用 `@EnabledIfEnvironmentVariable` 声明所需变量，变量缺失时整类跳过（Skipped），所以不带凭据直接 `mvn test` 也能跑完，只是这部分不执行。
+- **单模块测试 JVM 有 10 分钟上限**（`uw.surefire.timeout`，根 pom 的 surefire 配置，随继承对下游生效）：拿不到中间件连接时测试不会报错而是反复等超时，超过上限判失败。模块测试确实需要更久时用 `-Duw.surefire.timeout=0` 关闭或调大。
+- **性能基准与探针不进默认测试**：`uw-task` 的 `*Bench` / `*Probe` 需 `-Damqp.bench=true`，端到端用例 `FullFlowE2ETest` 需 `-De2e=true`。
+- 不要加 `-q`：静默模式下十几分钟的测试没有任何输出，看起来像卡死。排查卡住时用 `jcmd <测试JVM pid> Thread.print` 看主线程停在哪。
+
 ## API文档
 
 各模块的详细API文档请参考各子模块的README.md文件：

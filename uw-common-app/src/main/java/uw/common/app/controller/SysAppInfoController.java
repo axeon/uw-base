@@ -3,7 +3,7 @@ package uw.common.app.controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import uw.common.app.SysAppInfoLoader;
+import uw.common.app.helper.SysAppInfoHelper;
 import uw.common.app.vo.SysAppInfo;
 import uw.common.response.ResponseData;
 
@@ -21,15 +21,15 @@ public class SysAppInfoController {
     /**
      * 应用版本信息装载器。
      */
-    private final SysAppInfoLoader sysAppInfoLoader;
+    private final SysAppInfoHelper sysAppInfoHelper;
 
     /**
      * 构造函数。
      *
-     * @param sysAppInfoLoader 应用版本信息装载器
+     * @param sysAppInfoHelper 应用版本信息装载器
      */
-    public SysAppInfoController(SysAppInfoLoader sysAppInfoLoader) {
-        this.sysAppInfoLoader = sysAppInfoLoader;
+    public SysAppInfoController(SysAppInfoHelper sysAppInfoHelper) {
+        this.sysAppInfoHelper = sysAppInfoHelper;
     }
 
     /**
@@ -39,7 +39,7 @@ public class SysAppInfoController {
      */
     @GetMapping
     public ResponseData<SysAppInfo> info() {
-        return ResponseData.success(sysAppInfoLoader.getAppInfo());
+        return ResponseData.success(sysAppInfoHelper.getAppInfo());
     }
 
 }

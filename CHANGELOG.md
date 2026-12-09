@@ -3,8 +3,9 @@
 uw-common-app 1.1.123（应用版本信息）、uw-webot 1.0.24（浏览器池并发借页超限修复）+ 根 pom 收拢 `git-commit-id-maven-plugin` 配置。
 
 ## uw-common-app（1.1.123）
-1. 新增应用版本信息：启动时读取构建产物 `git.properties`，输出一行启动日志（`SysAppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`），并提供 `GET /sys/info` 接口（`ResponseData<SysAppInfo>`），匿名接口，不需要登录。数据由 `SysAppInfoLoader`（Bean）持有，其他模块注入后调用 `getAppInfo()` 取用。
-2. 新增配置项 `uw.common.app.enableAppInfo`（默认 `true`）。
+1. 新增应用版本信息：启动时读取构建产物 `git.properties`，输出一行启动日志（`SysAppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`），并提供 `GET /sys/info` 接口（`ResponseData<SysAppInfo>`），匿名接口，不需要登录。数据由 `SysAppInfoHelper`（Bean）持有，其他模块注入后调用 `getAppInfo()` 取用。
+2. `SysAppInfo.activeProfiles` 为生效的 profile 列表。
+3. 新增配置项 `uw.common.app.enableAppInfo`（默认 `true`）。
 
 ## uw-webot（1.0.24）
 1. 修复浏览器池并发借页超限：标签页名额在挑选实例时原子占用，标签页关闭或创建失败时归还。此前容量按已登记的标签页数判断，并发借页时同一个浏览器被超额选中，多出的请求抛 `IllegalStateException: Maximum number of tabs reached`，且不会落到第二个浏览器。
@@ -20,7 +21,7 @@ uw-common-app 1.1.123（应用版本信息）、uw-webot 1.0.24（浏览器池�
 4. 新增 `script/test-env.py`（从 IDE 运行配置的 nacos 凭据导出测试环境变量），用法见 README「运行测试」。
 
 ## 升级注意
-1. 每个依赖 uw-common-app 的应用启动后都会多出匿名的 `GET /sys/info`（不加 `@MscPermDeclare`，不校验 Token，也不登记到 auth-center 的权限列表）。接口只输出构建信息（应用名、版本、提交号、分支、时间）；主机、端口、JDK 版本等内容有意不放进这个接口。
+1. 每个依赖 uw-common-app 的应用启动后都会多出匿名的 `GET /sys/info`（不加 `@MscPermDeclare`，不校验 Token，也不登记到 auth-center 的权限列表）。接口只输出应用名、生效的 profile、版本、提交号、分支和时间；主机、端口、JDK 版本等内容有意不放进这个接口。
 2. 提交号缩写（`git.commit.id.abbrev`）由 7 位变为 16 位；接口输出的 `gitCommit` 始终是完整提交号，不受影响。
 
 # 2026.1200.0002 版本升级说明

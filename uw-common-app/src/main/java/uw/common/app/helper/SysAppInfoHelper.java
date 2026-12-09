@@ -1,4 +1,4 @@
-package uw.common.app;
+package uw.common.app.helper;
 
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -13,22 +13,23 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.time.Instant;
 import java.util.Date;
+import java.util.List;
 import java.util.Properties;
 
 /**
- * 应用版本信息装载器。
+ * 应用版本信息 Helper。
  * <p>
  * 创建时读取 classpath 上的 {@value #GIT_PROPERTIES}（git-commit-id-maven-plugin 在构建时生成），
  * 组装成 {@link SysAppInfo} 并输出一行启动日志，之后经 {@link #getAppInfo()} 取用。
  * 由 uw-common-app 注册为 Bean，其他模块直接注入。未经 Maven 打包直接运行（IDE、单测）时文件不存在，对应字段为空值。
  * </p>
  */
-public class SysAppInfoLoader {
+public class SysAppInfoHelper {
 
     /**
      * 日志记录器。
      */
-    private static final Logger logger = LoggerFactory.getLogger(SysAppInfoLoader.class);
+    private static final Logger logger = LoggerFactory.getLogger(SysAppInfoHelper.class);
 
     /**
      * git 提交信息文件。
@@ -45,7 +46,7 @@ public class SysAppInfoLoader {
      *
      * @param environment Spring 环境，从中取 spring.application.name 作为应用名称
      */
-    public SysAppInfoLoader(Environment environment) {
+    public SysAppInfoHelper(Environment environment) {
         Properties properties = new Properties();
         Resource resource = new ClassPathResource(GIT_PROPERTIES);
         if (resource.exists()) {
@@ -85,6 +86,7 @@ public class SysAppInfoLoader {
         info.setAppVersion(properties.getProperty("git.build.version"));
         info.setGitCommit(properties.getProperty("git.commit.id"));
         info.setGitBranch(properties.getProperty("git.branch"));
+        info.setActiveProfiles(List.of(environment.getActiveProfiles()));
         info.setCommitTime(parseTime(properties.getProperty("git.commit.time")));
         info.setBuildTime(parseTime(properties.getProperty("git.build.time")));
         info.setStartTime(new Date());

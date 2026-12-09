@@ -37,7 +37,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 import uw.auth.service.conf.UwAuthServiceAutoConfiguration;
 import uw.auth.service.log.AuthCriticalLogStorage;
-import uw.common.app.SysAppInfoLoader;
+import uw.common.app.helper.SysAppInfoHelper;
 import uw.common.app.controller.SysAppInfoController;
 import uw.common.app.service.SysCritLogStorageService;
 import uw.common.constant.CommonConstants;
@@ -192,7 +192,7 @@ public class UwCommonAppAutoConfiguration implements WebMvcConfigurer {
      * 应用版本信息装载器 Bean。
      * <p>
      * 创建时读取一次构建产物 git.properties 并输出启动日志（{@code SysAppInfo: …}），
-     * 其他模块注入 {@link SysAppInfoLoader} 后调用 {@link SysAppInfoLoader#getAppInfo()} 取用。
+     * 其他模块注入 {@link SysAppInfoHelper} 后调用 {@link SysAppInfoHelper#getAppInfo()} 取用。
      * </p>
      *
      * @param environment Spring 环境，从中取 spring.application.name 作为应用名称
@@ -200,20 +200,20 @@ public class UwCommonAppAutoConfiguration implements WebMvcConfigurer {
      */
     @Bean
     @ConditionalOnProperty(prefix = "uw.common.app", name = "enableAppInfo", havingValue = "true", matchIfMissing = true)
-    public SysAppInfoLoader sysAppInfoLoader(Environment environment) {
-        return new SysAppInfoLoader(environment);
+    public SysAppInfoHelper sysAppInfoHelper(Environment environment) {
+        return new SysAppInfoHelper(environment);
     }
 
     /**
      * 应用版本信息接口 Bean。
      *
-     * @param sysAppInfoLoader 应用版本信息装载器
+     * @param sysAppInfoHelper 应用版本信息装载器
      * @return 应用版本信息控制器
      */
     @Bean
     @ConditionalOnProperty(prefix = "uw.common.app", name = "enableAppInfo", havingValue = "true", matchIfMissing = true)
-    public SysAppInfoController sysAppInfoController(SysAppInfoLoader sysAppInfoLoader) {
-        return new SysAppInfoController(sysAppInfoLoader);
+    public SysAppInfoController sysAppInfoController(SysAppInfoHelper sysAppInfoHelper) {
+        return new SysAppInfoController(sysAppInfoHelper);
     }
 
     /**

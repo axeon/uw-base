@@ -1,13 +1,13 @@
 package uw.common.app.vo;
 
 import java.util.Date;
+import java.util.List;
 
 /**
  * 应用版本信息。
  * <p>
- * 数据来自构建产物：{@code git.properties}（git-commit-id-maven-plugin 生成）与
- * {@code META-INF/build-info.properties}（spring-boot-maven-plugin 的 build-info 目标生成）。
- * 未经 Maven 打包直接运行（IDE、单测）时两份文件可能缺失，对应字段为空值。
+ * 除 activeProfiles（取自 Spring 环境）外，数据来自构建产物：{@code git.properties}（git-commit-id-maven-plugin 生成）；
+ * 未经 Maven 打包直接运行（IDE、单测）时该文件可能缺失，对应字段为空值。
  * </p>
  */
 public class SysAppInfo {
@@ -31,7 +31,11 @@ public class SysAppInfo {
      * 构建所在的分支。
      */
     private String gitBranch;
-
+    
+    /**
+     * 生效的 profile 列表。
+     */
+    private List<String> activeProfiles;
 
     /**
      * 最近一次提交的时间。
@@ -118,6 +122,24 @@ public class SysAppInfo {
      */
     public void setGitBranch(String gitBranch) {
         this.gitBranch = gitBranch;
+    }
+
+    /**
+     * 获取生效的 profile 列表。
+     *
+     * @return 生效的 profile 列表，没有生效的 profile 时为空列表
+     */
+    public List<String> getActiveProfiles() {
+        return activeProfiles;
+    }
+
+    /**
+     * 设置生效的 profile 列表。
+     *
+     * @param activeProfiles 生效的 profile 列表
+     */
+    public void setActiveProfiles(List<String> activeProfiles) {
+        this.activeProfiles = activeProfiles;
     }
 
     /**

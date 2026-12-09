@@ -5,7 +5,7 @@ import org.springframework.mock.env.MockEnvironment;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import uw.auth.service.annotation.MscPermDeclare;
-import uw.common.app.SysAppInfoLoader;
+import uw.common.app.helper.SysAppInfoHelper;
 import uw.common.response.ResponseData;
 
 import java.lang.reflect.Method;
@@ -37,7 +37,7 @@ class SysAppInfoControllerTest {
      */
     @Test
     void info_returnsLoaderData() {
-        SysAppInfoLoader loader = new SysAppInfoLoader(new MockEnvironment().withProperty("spring.application.name", "demo-center"));
+        SysAppInfoHelper loader = new SysAppInfoHelper(new MockEnvironment().withProperty("spring.application.name", "demo-center"));
 
         ResponseData<?> response = new SysAppInfoController(loader).info();
 

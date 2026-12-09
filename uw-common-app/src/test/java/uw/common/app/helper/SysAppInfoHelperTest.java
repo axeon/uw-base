@@ -1,4 +1,4 @@
-package uw.common.app;
+package uw.common.app.helper;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
@@ -15,14 +15,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 应用版本信息装载：classpath 上有 git.properties 时逐项读取（时间带时区偏移，按绝对时刻解析），没有构建产物时除启动时间外
  * 字段为空、应用名称取 spring.application.name。
  */
-class SysAppInfoLoaderTest {
+class SysAppInfoHelperTest {
 
     /**
      * classpath 上有 git.properties：版本、提交、分支与各时间全部读出，应用名称取 spring.application.name，时间按绝对时刻解析。
      */
     @Test
     void constructor_readsGitProperties() {
-        SysAppInfo appInfo = new SysAppInfoLoader(new MockEnvironment().withProperty("spring.application.name", "uw-auth-center")).getAppInfo();
+        SysAppInfo appInfo = new SysAppInfoHelper(new MockEnvironment().withProperty("spring.application.name", "uw-auth-center")).getAppInfo();
 
         assertThat(appInfo.getAppName()).isEqualTo("uw-auth-center");
         assertThat(appInfo.getAppVersion()).isEqualTo("6.2.5");
@@ -38,7 +38,7 @@ class SysAppInfoLoaderTest {
      */
     @Test
     void of_withoutGitProperties_fieldsEmpty() {
-        SysAppInfo appInfo = SysAppInfoLoader.of(new Properties(), new MockEnvironment().withProperty("spring.application.name", "demo-center"));
+        SysAppInfo appInfo = SysAppInfoHelper.of(new Properties(), new MockEnvironment().withProperty("spring.application.name", "demo-center"));
 
         assertThat(appInfo.getAppName()).isEqualTo("demo-center");
         assertThat(appInfo.getAppVersion()).isNull();
@@ -61,6 +61,21 @@ class SysAppInfoLoaderTest {
      * @param millis 毫秒
      * @return UTC 时刻
      */
+    /**
+     * 生效的 profile 列表按 Spring 给出的顺序输出；没有生效的 profile 时为空列表。
+     */
+    @Test
+    void of_readsActiveProfiles() {
+        SysAppInfo none = SysAppInfoHelper.of(new Properties(), new MockEnvironment());
+        MockEnvironment devEnvironment = new MockEnvironment().withProperty("spring.application.name", "demo-center");
+        devEnvironment.setActiveProfiles("test", "async");
+
+        SysAppInfo dev = SysAppInfoHelper.of(new Properties(), devEnvironment);
+
+        assertThat(none.getActiveProfiles()).isEmpty();
+        assertThat(dev.getActiveProfiles()).containsExactly("test", "async");
+    }
+
     private static Date time(int year, int month, int day, int hour, int minute, int second, int millis) {
         Calendar calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
         calendar.clear();

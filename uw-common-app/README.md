@@ -147,23 +147,23 @@ public static void main(String[] args) {
   "appVersion": "6.2.5",
   "gitCommit": "1fd5b4103ed7ab8328999fece9b5a30bed8f7887",
   "gitBranch": "main",
+  "activeProfiles": ["test"],
   "commitTime": "2026-12-06T23:30:29.000+08:00",
   "buildTime": "2026-12-09T15:19:17.000+08:00",
   "startTime": "2026-12-09T15:19:33.000+08:00"
 }
 ```
 
-> **安全口径**：接口匿名可访问，只输出构建信息（应用名、版本、提交号、分支、时间）。主机、端口、JDK 版本会扩大攻击面，不要加到 `SysAppInfo`；需要时看日志或内网监控。
+> **安全口径**：接口匿名可访问，只输出应用名、生效的 profile、版本、提交号、分支和时间。主机、端口、JDK 版本会扩大攻击面，不要加到 `SysAppInfo`；需要时看日志或内网监控。
 >
-> `appName` 取 `spring.application.name`。未经 Maven 打包直接运行（IDE）时 `git.properties` 不存在，除 `appName` 与 `startTime` 外字段为 `null`。
-> 数据由 `SysAppInfoLoader`（Bean）持有：其他模块注入后调用 `getAppInfo()` 取用；创建时输出一行 `SysAppInfo: …` 日志。
+> `appName` 取 `spring.application.name`，`activeProfiles` 取 Spring 生效的 profile 列表。未经 Maven 打包直接运行（IDE）时 `git.properties` 不存在，除 `appName` 与 `startTime` 外字段为 `null`。
+> 数据由 `SysAppInfoHelper`（Bean）持有：其他模块注入后调用 `getAppInfo()` 取用；创建时输出一行 `SysAppInfo: …` 日志。
 
 ## 模块结构
 
 ```
 uw.common.app
 ├── AppBootStrap                       应用启动引导
-├── SysAppInfoLoader                      应用版本信息装载（git.properties）
 ├── controller/SysAppInfoController       应用版本信息接口（GET /sys/info）
 ├── vo/SysAppInfo                         应用版本信息
 ├── conf/                              自动配置
@@ -179,6 +179,7 @@ uw.common.app
 │   ├── SysCritLog                     系统关键日志
 │   └── SysDataHistory                 系统数据历史
 ├── helper/                            工具类
+│   └── SysAppInfoHelper              应用版本信息装载（git.properties）
 │   └── SysDataHistoryHelper           数据历史记录
 ├── service/                           服务
 │   └── SysCritLogStorageService       关键日志异步落库

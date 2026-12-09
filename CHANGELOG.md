@@ -1,10 +1,14 @@
 # 2026.1200.0003 版本升级说明
 
-uw-common-app 1.1.123（应用版本信息）+ 根 pom 收拢 `git-commit-id-maven-plugin` 配置。
+uw-common-app 1.1.123（应用版本信息）、uw-webot 1.0.24（浏览器池并发借页超限修复）+ 根 pom 收拢 `git-commit-id-maven-plugin` 配置。
 
 ## uw-common-app（1.1.123）
 1. 新增应用版本信息：启动时读取构建产物 `git.properties`，输出一行启动日志（`SysAppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`），并提供 `GET /sys/info` 接口（`ResponseData<SysAppInfo>`），匿名接口，不需要登录。数据由 `SysAppInfoLoader`（Bean）持有，其他模块注入后调用 `getAppInfo()` 取用。
 2. 新增配置项 `uw.common.app.enableAppInfo`（默认 `true`）。
+
+## uw-webot（1.0.24）
+1. 修复浏览器池并发借页超限：标签页名额在挑选实例时原子占用，标签页关闭或创建失败时归还。此前容量按已登记的标签页数判断，并发借页时同一个浏览器被超额选中，多出的请求抛 `IllegalStateException: Maximum number of tabs reached`，且不会落到第二个浏览器。
+2. `BrowserInstance.getActiveTabCount()` 与组统计里的 `activeTabs` 含正在初始化的标签页。
 
 ## 根 pom
 1. `git-commit-id-maven-plugin` 的配置收进 `pluginManagement`：`verbose=false`、`failOnNoGitDirectory=false`、`offline=true`、`abbrevLength=16`。下游 pom 仍需声明该插件（execution 由 `spring-boot-starter-parent` 绑定），声明后自动得到以上配置。

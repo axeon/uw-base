@@ -132,7 +132,13 @@ public class BrowserBotPool {
         }
         // 使用线程安全的 getBrowserInstance() 方法
         BrowserInstance browserInstance = browserGroup.selectBrowserInstance();
-        return browserInstance.createBrowserTab(webotSession);
+        try {
+            return browserInstance.createBrowserTab(webotSession);
+        } catch (RuntimeException e) {
+            // 创建失败（实例已失效、初始化超时等）：归还挑选时占用的名额
+            browserInstance.releaseTab();
+            throw e;
+        }
     }
 
     /**

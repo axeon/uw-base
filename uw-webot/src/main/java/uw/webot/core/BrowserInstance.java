@@ -69,6 +69,16 @@ public class BrowserInstance {
     private final ConcurrentHashMap<String, BrowserTab> browserTabMap = new ConcurrentHashMap<>();
 
     /**
+     * 已占用的标签页名额（含正在初始化、尚未登记进 {@link #browserTabMap} 的标签页）。
+     * <p>
+     * 名额在 {@link BrowserGroup} 挑选实例时原子占用，标签页关闭或创建失败时归还；
+     * 容量判断只看这个计数，不能看 {@code browserTabMap.size()}——标签页初始化耗时较长且完成后才登记，
+     * 并发借页期间 map 大小偏低，按 map 判断会让同一实例被超额选中。
+     * </p>
+     */
+    private final AtomicInteger reservedTabs = new AtomicInteger(0);
+
+    /**
      * Page ID 生成器。
      */
     private final AtomicInteger tabIdGenerator = new AtomicInteger(0);
@@ -189,9 +199,38 @@ public class BrowserInstance {
     }
 
     /**
+     * 占用一个标签页名额。
+     * <p>
+     * 原子操作：实例活跃且已占用数小于上限时占用成功。由 {@link BrowserGroup#selectBrowserInstance()} 在挑选时调用，
+     * 保证"判断未满"与"占用"之间没有窗口。
+     * </p>
+     *
+     * @return true 表示占用成功
+     */
+    public boolean tryReserveTab() {
+        while (true) {
+            int reserved = reservedTabs.get();
+            if (!active.get() || reserved >= maxTabsPerBrowser) {
+                return false;
+            }
+            if (reservedTabs.compareAndSet(reserved, reserved + 1)) {
+                return true;
+            }
+        }
+    }
+
+    /**
+     * 归还一个标签页名额（标签页关闭或创建失败时调用）。
+     */
+    public void releaseTab() {
+        reservedTabs.updateAndGet(current -> current > 0 ? current - 1 : 0);
+    }
+
+    /**
      * 创建 BrowserTab。
      * <p>
-     * 在专属线程中创建 BrowserTab，确保线程安全。
+     * 在专属线程中创建 BrowserTab，确保线程安全。调用前必须已通过 {@link #tryReserveTab()} 占用名额
+     * （由 {@link BrowserGroup#selectBrowserInstance()} 完成），本方法不再做容量判断；创建失败由调用方归还名额。
      * </p>
      *
      * @param webotSession session 配置
@@ -199,9 +238,6 @@ public class BrowserInstance {
      */
     protected synchronized BrowserTab createBrowserTab(WebotSession webotSession) {
         checkActive();
-        if (browserTabMap.size() >= maxTabsPerBrowser) {
-            throw new IllegalStateException("Maximum number of tabs reached: " + maxTabsPerBrowser);
-        }
         String browserTabId = browserId + ":tab-" + tabIdGenerator.incrementAndGet();
         BrowserTab browserTab = new BrowserTab(browserTabId, this, webotSession);
         browserTab.init(); // 在专属线程中初始化
@@ -230,6 +266,7 @@ public class BrowserInstance {
             return;
         }
         browserTabMap.remove(browserTab.getBrowserTabId());
+        releaseTab();
     }
 
     /**
@@ -383,12 +420,12 @@ public class BrowserInstance {
     }
 
     /**
-     * 获取活跃 Page 数量。
+     * 获取已占用的 Page 名额数（含正在初始化的 Page）。
      *
      * @return 活跃 Page 数量
      */
     public int getActiveTabCount() {
-        return browserTabMap.size();
+        return reservedTabs.get();
     }
 
     /**

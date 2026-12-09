@@ -7,9 +7,15 @@ import org.junit.jupiter.api.Timeout;
 import uw.webot.WebotSession;
 import uw.webot.conf.UwWebotProperties;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -94,6 +100,69 @@ class BrowserBotPoolTest {
         assertEquals(0, stats.activeTabs());
 
         executor.shutdown();
+    }
+
+    /**
+     * 并发借页超过单个浏览器的标签页上限：名额必须在挑选实例时占用，多出的请求落到第二个浏览器；
+     * 整组满载时以 TimeoutException 拒绝，而不是在已满的浏览器上抛 IllegalStateException。
+     */
+    @Test
+    @Timeout(60)
+    void testConcurrentAcquireSpillsToNewBrowser() throws Exception {
+        int threadCount = 12;
+        CountDownLatch opened = new CountDownLatch(threadCount);
+        CountDownLatch release = new CountDownLatch(1);
+        List<BrowserTab> tabs = Collections.synchronizedList(new ArrayList<>());
+        AtomicInteger rejected = new AtomicInteger(0);
+        AtomicInteger illegalState = new AtomicInteger(0);
+        ExecutorService executor = Executors.newFixedThreadPool(threadCount);
+        try {
+            for (int i = 0; i < threadCount; i++) {
+                executor.submit(() -> {
+                    try {
+                        BrowserTab browserTab = instancePool.openBrowserTab(createDefaultConfig());
+                        tabs.add(browserTab);
+                        opened.countDown();
+                        // 占住标签页不关，直到主线程放行
+                        release.await();
+                        browserTab.close();
+                    } catch (IllegalStateException e) {
+                        illegalState.incrementAndGet();
+                    } catch (TimeoutException e) {
+                        rejected.incrementAndGet();
+                    } catch (Exception e) {
+                        throw new RuntimeException(e);
+                    } finally {
+                        opened.countDown();
+                    }
+                });
+            }
+            assertTrue(opened.await(30, TimeUnit.SECONDS));
+
+            // 2 个浏览器 × 5 个标签页 = 10 个占用，其余 2 个被拒绝
+            BrowserBotPool.PoolStats stats = instancePool.getStats();
+            assertEquals(10, tabs.size());
+            assertEquals(2, rejected.get());
+            assertEquals(0, illegalState.get());
+            assertEquals(2, stats.totalBrowsers());
+            assertEquals(10, stats.activeTabs());
+            // 每个标签页的页面都是活的（能在自己的上下文里执行脚本），且 10 个标签页按 5 + 5 分属两个浏览器
+            Map<String, Integer> tabsPerBrowser = new HashMap<>();
+            for (BrowserTab tab : new ArrayList<>(tabs)) {
+                assertEquals(42, tab.evaluate("6 * 7"), tab.getBrowserTabId());
+                String browserId = tab.getBrowserTabId().replaceAll(":tab-\\d+$", "");
+                tabsPerBrowser.merge(browserId, 1, Integer::sum);
+            }
+            assertEquals(2, tabsPerBrowser.size(), tabsPerBrowser.toString());
+            tabsPerBrowser.values().forEach(count -> assertEquals(5, count));
+        } finally {
+            release.countDown();
+            executor.shutdown();
+            assertTrue(executor.awaitTermination(30, TimeUnit.SECONDS));
+        }
+        // 名额随标签页关闭归还
+        assertEquals(0, instancePool.getStats().activeTabs());
+        tabs.clear();
     }
 
     @Test

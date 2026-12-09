@@ -103,10 +103,13 @@ public class BrowserGroup {
      * <p>
      * 此方法是线程安全的，使用 synchronized 确保以下操作的原子性：
      * <ol>
-     *   <li>轮询队列，选择一个活跃且未满载的 BrowserInstance</li>
+     *   <li>轮询队列，选择一个活跃且未满载的 BrowserInstance，并为本次借页占用一个标签页名额</li>
      *   <li>如果没有可用实例，则按需创建新的</li>
      *   <li>验证浏览器实例仍然活跃</li>
      * </ol>
+     * <p>
+     * 返回前已占用一个名额，调用方在标签页创建失败时须调用 {@link BrowserInstance#releaseTab()} 归还。
+     * </p>
      * <p>
      * 轮询策略：每次调用遍历当前队列一轮，对每个候选实例先放回队尾再判断，
      * 选中第一个可用的返回。这样流量会均匀分布到所有实例上，而不是永远打到队首。
@@ -126,7 +129,8 @@ public class BrowserGroup {
             }
             // 无论是否选中，都先放回队尾，保证轮询公平
             browserQueue.offer(candidate);
-            if (candidate.isActive() && candidate.getActiveTabCount() < maxTabsPerBrowser) {
+            // 判断未满与占用在 tryReserveTab 内一次完成：占用的名额在标签页关闭时归还
+            if (candidate.tryReserveTab()) {
                 return candidate;
             }
         }
@@ -134,7 +138,7 @@ public class BrowserGroup {
         // 队列中没有可用实例，尝试创建新的
         if (browserQueue.size() < maxBrowsersPerGroup) {
             BrowserInstance created = createBrowserInstance();
-            if (created != null && created.isActive()) {
+            if (created != null && created.tryReserveTab()) {
                 return created;
             }
         }

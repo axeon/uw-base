@@ -6,7 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
-import uw.common.app.vo.AppInfo;
+import uw.common.app.vo.SysAppInfo;
 import uw.common.util.DateTools;
 
 import java.io.IOException;
@@ -19,16 +19,16 @@ import java.util.Properties;
  * 应用版本信息装载器。
  * <p>
  * 创建时读取 classpath 上的 {@value #GIT_PROPERTIES}（git-commit-id-maven-plugin 在构建时生成），
- * 组装成 {@link AppInfo} 并输出一行启动日志，之后经 {@link #getAppInfo()} 取用。
+ * 组装成 {@link SysAppInfo} 并输出一行启动日志，之后经 {@link #getSysAppInfo()} 取用。
  * 由 uw-common-app 注册为 Bean，其他模块直接注入。未经 Maven 打包直接运行（IDE、单测）时文件不存在，对应字段为空值。
  * </p>
  */
-public class AppInfoLoader {
+public class SysAppInfoLoader {
 
     /**
      * 日志记录器。
      */
-    private static final Logger logger = LoggerFactory.getLogger(AppInfoLoader.class);
+    private static final Logger logger = LoggerFactory.getLogger(SysAppInfoLoader.class);
 
     /**
      * git 提交信息文件。
@@ -38,14 +38,14 @@ public class AppInfoLoader {
     /**
      * 应用版本信息。
      */
-    private final AppInfo appInfo;
+    private final SysAppInfo appInfo;
 
     /**
      * 构造函数：读取 git.properties 并输出启动日志。
      *
      * @param environment Spring 环境，从中取 spring.application.name 作为应用名称
      */
-    public AppInfoLoader(Environment environment) {
+    public SysAppInfoLoader(Environment environment) {
         Properties properties = new Properties();
         Resource resource = new ClassPathResource(GIT_PROPERTIES);
         if (resource.exists()) {
@@ -56,7 +56,7 @@ public class AppInfoLoader {
             }
         }
         this.appInfo = of(properties, environment);
-        logger.info("AppInfo: name={} version={} commit={} branch={} buildTime={} commitTime={} startTime={}",
+        logger.info("SysSysAppInfo: name={} version={} commit={} branch={} buildTime={} commitTime={} startTime={}",
                 appInfo.getAppName(), appInfo.getAppVersion(), appInfo.getGitCommit(), appInfo.getGitBranch(),
                 DateTools.dateToString(appInfo.getBuildTime(), DateTools.DATE_MILLIS_ISO),
                 DateTools.dateToString(appInfo.getCommitTime(), DateTools.DATE_MILLIS_ISO),
@@ -68,7 +68,7 @@ public class AppInfoLoader {
      *
      * @return 应用版本信息
      */
-    public AppInfo getAppInfo() {
+    public SysAppInfo getSysAppInfo() {
         return appInfo;
     }
 
@@ -79,8 +79,8 @@ public class AppInfoLoader {
      * @param environment Spring 环境，从中取 spring.application.name 作为应用名称
      * @return 应用版本信息
      */
-    static AppInfo of(Properties properties, Environment environment) {
-        AppInfo info = new AppInfo();
+    static SysAppInfo of(Properties properties, Environment environment) {
+        SysAppInfo info = new SysAppInfo();
         info.setAppName(environment.getProperty("spring.application.name"));
         info.setAppVersion(properties.getProperty("git.build.version"));
         info.setGitCommit(properties.getProperty("git.commit.id"));

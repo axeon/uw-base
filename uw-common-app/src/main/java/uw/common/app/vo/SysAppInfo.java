@@ -10,7 +10,7 @@ import java.util.Date;
  * 未经 Maven 打包直接运行（IDE、单测）时两份文件可能缺失，对应字段为空值。
  * </p>
  */
-public class AppInfo {
+public class SysAppInfo {
 
     /**
      * 应用名称（Maven artifactId）。

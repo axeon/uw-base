@@ -344,7 +344,7 @@
                     </executions>
                 </plugin>
                 <!-- 构建期生成 git.properties（git.commit.id / git.branch / git.commit.time / git.build.version / git.build.time 等），
-                     是运行期应用版本信息（uw-common-app 的 AppInfoLoader）的唯一来源。
+                     是运行期应用版本信息（uw-common-app 的 SysAppInfoLoader）的唯一来源。
                      仅对显式声明本插件的模块生效（下游 center 的 pom 声明，uw-base 子模块不声明）。版本由 Spring Boot 管理，
                      execution（revision 目标）由 spring-boot-starter-parent 的 pluginManagement 绑定。无 .git 目录时不致构建失败
                      （源码包构建），不访问远程仓库，提交号缩写取 16 位（默认 7 位在仓库变大后易歧义）。 -->

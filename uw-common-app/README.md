@@ -9,7 +9,7 @@
 - **数据历史记录**：通过 `SysDataHistoryHelper` 记录实体变更快照到 `sys_data_history`，支持数据回滚与审计。
 - **i18n 国际化**：内置 12 种语言的校验/响应码国际化资源。
 - **应用启动引导**：`AppBootStrap` 解决多模块同后缀组件的 bean 命名冲突。
-- **应用版本信息**：启动日志输出一行版本与提交信息，并提供 `GET /uw/appInfo` 接口查询（数据来自构建产物 git.properties，无需配置）。
+- **应用版本信息**：启动日志输出一行版本与提交信息，并提供 `GET /sys/info` 接口查询（数据来自构建产物 git.properties，无需配置）。
 
 > 常量/响应码（CommonConstants/CommonState/CommonResponseCode/ValidateResponseCode）、JSON 配置（JsonConfigHelper/JsonConfigBox/JsonConfigParam）、Schema 校验（SchemaValidateHelper）、URL 参数构建（QueryParamHelper）已迁移到 uw-common，详见 [uw-common/README.md](../uw-common/README.md)。
 
@@ -34,7 +34,7 @@
 | `localeDefault` | Locale | `zh_CN` | 默认语言（Accept-Language 缺失或匹配失败时使用） |
 | `localeList` | List&lt;Locale&gt; | 12 种已覆盖语言 | 可选语言列表，参与 Accept-Language 匹配 |
 | `disableSwagger` | boolean | `false` | 是否禁用 Swagger 接口（/v3/api-docs、/swagger-ui） |
-| `enableAppInfo` | boolean | `true` | 是否启用应用版本信息（启动日志与 /uw/appInfo 接口） |
+| `enableSysAppInfo` | boolean | `true` | 是否启用应用版本信息（启动日志与 /sys/info 接口） |
 
 > **注**：优雅停机已交由 uw-nacos-client 的 `NacosGracefulShutdownDelegate` 负责（`spring.cloud.nacos.discovery.graceful-shutdown-wait-time` 控制），本模块不再参与。Swagger 禁用与 LB 缓存禁用由 `UwCommonAppEnvPostProcessor` 在环境准备阶段注入默认项（可被 application.yml 覆盖）。
 
@@ -136,10 +136,10 @@ public static void main(String[] args) {
 </plugin>
 ```
 
-启用后（`uw.common.app.enableAppInfo=true`，默认）有两种输出：
+启用后（`uw.common.app.enableSysAppInfo=true`，默认）有两种输出：
 
-- **启动日志**：输出一行 `AppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`，用于核对运行中的进程对应哪次提交。
-- **接口**：`GET /uw/appInfo`，返回同一份数据（`ResponseData<AppInfo>`），任意已登录用户可访问，不依赖权限表。
+- **启动日志**：输出一行 `SysSysAppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`，用于核对运行中的进程对应哪次提交。
+- **接口**：`GET /sys/info`，返回同一份数据（`ResponseData<SysAppInfo>`），任意已登录用户可访问，不依赖权限表。
 
 ```json
 {
@@ -154,16 +154,16 @@ public static void main(String[] args) {
 ```
 
 > `appName` 取 `spring.application.name`。未经 Maven 打包直接运行（IDE）时 `git.properties` 不存在，除 `appName` 与 `startTime` 外字段为 `null`。
-> 数据由 `AppInfoLoader`（Bean）持有：其他模块注入后调用 `getAppInfo()` 取用；创建时输出一行 `AppInfo: …` 日志。
+> 数据由 `SysAppInfoLoader`（Bean）持有：其他模块注入后调用 `getSysAppInfo()` 取用；创建时输出一行 `SysSysAppInfo: …` 日志。
 
 ## 模块结构
 
 ```
 uw.common.app
 ├── AppBootStrap                       应用启动引导
-├── AppInfoLoader                      应用版本信息装载（git.properties）
-├── controller/AppInfoController       应用版本信息接口（GET /uw/appInfo）
-├── vo/AppInfo                         应用版本信息
+├── SysAppInfoLoader                      应用版本信息装载（git.properties）
+├── controller/SysAppInfoController       应用版本信息接口（GET /sys/info）
+├── vo/SysAppInfo                         应用版本信息
 ├── conf/                              自动配置
 │   ├── CommonAppAutoConfiguration     启动配置（i18n/日志/ObjectMapper 定制）
 │   ├── CommonAppEnvPostProcessor     免配置默认项（Swagger/LB缓存禁用）

@@ -37,8 +37,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 import uw.auth.service.conf.UwAuthServiceAutoConfiguration;
 import uw.auth.service.log.AuthCriticalLogStorage;
-import uw.common.app.AppInfoLoader;
-import uw.common.app.controller.AppInfoController;
+import uw.common.app.SysAppInfoLoader;
+import uw.common.app.controller.SysAppInfoController;
 import uw.common.app.service.SysCritLogStorageService;
 import uw.common.constant.CommonConstants;
 import uw.common.util.DateTools;
@@ -191,29 +191,29 @@ public class UwCommonAppAutoConfiguration implements WebMvcConfigurer {
     /**
      * 应用版本信息装载器 Bean。
      * <p>
-     * 创建时读取一次构建产物 git.properties 并输出启动日志（{@code AppInfo: …}），
-     * 其他模块注入 {@link AppInfoLoader} 后调用 {@link AppInfoLoader#getAppInfo()} 取用。
+     * 创建时读取一次构建产物 git.properties 并输出启动日志（{@code SysSysAppInfo: …}），
+     * 其他模块注入 {@link SysAppInfoLoader} 后调用 {@link SysAppInfoLoader#getSysAppInfo()} 取用。
      * </p>
      *
      * @param environment Spring 环境，从中取 spring.application.name 作为应用名称
      * @return 应用版本信息装载器
      */
     @Bean
-    @ConditionalOnProperty(prefix = "uw.common.app", name = "enableAppInfo", havingValue = "true", matchIfMissing = true)
-    public AppInfoLoader appInfoLoader(Environment environment) {
-        return new AppInfoLoader(environment);
+    @ConditionalOnProperty(prefix = "uw.common.app", name = "enableSysAppInfo", havingValue = "true", matchIfMissing = true)
+    public SysAppInfoLoader sysAppInfoLoader(Environment environment) {
+        return new SysAppInfoLoader(environment);
     }
 
     /**
      * 应用版本信息接口 Bean。
      *
-     * @param appInfoLoader 应用版本信息装载器
+     * @param sysAppInfoLoader 应用版本信息装载器
      * @return 应用版本信息控制器
      */
     @Bean
-    @ConditionalOnProperty(prefix = "uw.common.app", name = "enableAppInfo", havingValue = "true", matchIfMissing = true)
-    public AppInfoController appInfoController(AppInfoLoader appInfoLoader) {
-        return new AppInfoController(appInfoLoader);
+    @ConditionalOnProperty(prefix = "uw.common.app", name = "enableSysAppInfo", havingValue = "true", matchIfMissing = true)
+    public SysAppInfoController sysAppInfoController(SysAppInfoLoader sysAppInfoLoader) {
+        return new SysAppInfoController(sysAppInfoLoader);
     }
 
     /**

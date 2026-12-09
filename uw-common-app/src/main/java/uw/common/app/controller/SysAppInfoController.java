@@ -6,8 +6,8 @@ import org.springframework.web.bind.annotation.RestController;
 import uw.auth.service.annotation.MscPermDeclare;
 import uw.auth.service.constant.AuthType;
 import uw.auth.service.constant.UserType;
-import uw.common.app.AppInfoLoader;
-import uw.common.app.vo.AppInfo;
+import uw.common.app.SysAppInfoLoader;
+import uw.common.app.vo.SysAppInfo;
 import uw.common.response.ResponseData;
 
 /**
@@ -17,21 +17,21 @@ import uw.common.response.ResponseData;
  * </p>
  */
 @RestController
-@RequestMapping("/uw/appInfo")
-public class AppInfoController {
+@RequestMapping("/sys/info")
+public class SysAppInfoController {
 
     /**
      * 应用版本信息装载器。
      */
-    private final AppInfoLoader appInfoLoader;
+    private final SysAppInfoLoader sysAppInfoLoader;
 
     /**
      * 构造函数。
      *
-     * @param appInfoLoader 应用版本信息装载器
+     * @param sysAppInfoLoader 应用版本信息装载器
      */
-    public AppInfoController(AppInfoLoader appInfoLoader) {
-        this.appInfoLoader = appInfoLoader;
+    public SysAppInfoController(SysAppInfoLoader sysAppInfoLoader) {
+        this.sysAppInfoLoader = sysAppInfoLoader;
     }
 
     /**
@@ -41,8 +41,8 @@ public class AppInfoController {
      */
     @GetMapping
     @MscPermDeclare(user = UserType.ANY, auth = AuthType.USER, name = "应用版本信息")
-    public ResponseData<AppInfo> info() {
-        return ResponseData.success(appInfoLoader.getAppInfo());
+    public ResponseData<SysAppInfo> info() {
+        return ResponseData.success(sysAppInfoLoader.getSysAppInfo());
     }
 
 }

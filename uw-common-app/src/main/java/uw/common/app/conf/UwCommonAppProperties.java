@@ -50,9 +50,9 @@ public class UwCommonAppProperties {
     private boolean disableSwagger = false;
 
     /**
-     * 是否启用应用版本信息（启动日志与 /uw/appInfo 接口）。
+     * 是否启用应用版本信息（启动日志与 /sys/info 接口）。
      */
-    private boolean enableAppInfo = true;
+    private boolean enableSysAppInfo = true;
 
     /**
      * 是否开启 CritLog 数据记录服务。
@@ -127,20 +127,20 @@ public class UwCommonAppProperties {
     }
 
     /**
-     * 是否启用应用版本信息（启动日志与 /uw/appInfo 接口）。
+     * 是否启用应用版本信息（启动日志与 /sys/info 接口）。
      *
      * @return true 表示启用
      */
-    public boolean isEnableAppInfo() {
-        return enableAppInfo;
+    public boolean isEnableSysAppInfo() {
+        return enableSysAppInfo;
     }
 
     /**
      * 设置是否启用应用版本信息。
      *
-     * @param enableAppInfo 是否启用
+     * @param enableSysAppInfo 是否启用
      */
-    public void setEnableAppInfo(boolean enableAppInfo) {
-        this.enableAppInfo = enableAppInfo;
+    public void setEnableSysAppInfo(boolean enableSysAppInfo) {
+        this.enableSysAppInfo = enableSysAppInfo;
     }
 }

@@ -2,7 +2,7 @@ package uw.common.app;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
-import uw.common.app.vo.AppInfo;
+import uw.common.app.vo.SysAppInfo;
 
 import java.util.Calendar;
 import java.util.Date;
@@ -15,14 +15,14 @@ import static org.assertj.core.api.Assertions.assertThat;
  * 应用版本信息装载：classpath 上有 git.properties 时逐项读取（时间带时区偏移，按绝对时刻解析），没有构建产物时除启动时间外
  * 字段为空、应用名称取 spring.application.name。
  */
-class AppInfoLoaderTest {
+class SysAppInfoLoaderTest {
 
     /**
      * classpath 上有 git.properties：版本、提交、分支与各时间全部读出，应用名称取 spring.application.name，时间按绝对时刻解析。
      */
     @Test
     void constructor_readsGitProperties() {
-        AppInfo appInfo = new AppInfoLoader(new MockEnvironment().withProperty("spring.application.name", "uw-auth-center")).getAppInfo();
+        SysAppInfo appInfo = new SysAppInfoLoader(new MockEnvironment().withProperty("spring.application.name", "uw-auth-center")).getSysAppInfo();
 
         assertThat(appInfo.getAppName()).isEqualTo("uw-auth-center");
         assertThat(appInfo.getAppVersion()).isEqualTo("6.2.5");
@@ -38,7 +38,7 @@ class AppInfoLoaderTest {
      */
     @Test
     void of_withoutGitProperties_fieldsEmpty() {
-        AppInfo appInfo = AppInfoLoader.of(new Properties(), new MockEnvironment().withProperty("spring.application.name", "demo-center"));
+        SysAppInfo appInfo = SysAppInfoLoader.of(new Properties(), new MockEnvironment().withProperty("spring.application.name", "demo-center"));
 
         assertThat(appInfo.getAppName()).isEqualTo("demo-center");
         assertThat(appInfo.getAppVersion()).isNull();

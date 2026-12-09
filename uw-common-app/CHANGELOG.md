@@ -4,9 +4,9 @@
 
 ## 1.1.123
 
-- 新增应用版本信息：启动时读取构建产物 `git.properties`，输出一行启动日志（`AppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`），并提供 `GET /uw/appInfo` 接口（`ResponseData<AppInfo>`），任意已登录用户可访问。
-- `AppInfoLoader` 注册为 Bean，其他模块注入后调用 `getAppInfo()` 取用同一份数据。
-- 新增配置项 `uw.common.app.enableAppInfo`（默认 `true`），置为 `false` 可关闭启动日志与接口。
+- 新增应用版本信息：启动时读取构建产物 `git.properties`，输出一行启动日志（`SysSysAppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`），并提供 `GET /sys/info` 接口（`ResponseData<SysAppInfo>`），任意已登录用户可访问。
+- `SysAppInfoLoader` 注册为 Bean，其他模块注入后调用 `getSysAppInfo()` 取用同一份数据。
+- 新增配置项 `uw.common.app.enableSysAppInfo`（默认 `true`），置为 `false` 可关闭启动日志与接口。
 - 应用 pom 需声明 `git-commit-id-maven-plugin`（配置见根 pom `pluginManagement`）；未声明时接口与日志仍可用，仅版本字段为空。
 
 ## Unreleased

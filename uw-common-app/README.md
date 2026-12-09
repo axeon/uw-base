@@ -34,7 +34,7 @@
 | `localeDefault` | Locale | `zh_CN` | 默认语言（Accept-Language 缺失或匹配失败时使用） |
 | `localeList` | List&lt;Locale&gt; | 12 种已覆盖语言 | 可选语言列表，参与 Accept-Language 匹配 |
 | `disableSwagger` | boolean | `false` | 是否禁用 Swagger 接口（/v3/api-docs、/swagger-ui） |
-| `enableSysAppInfo` | boolean | `true` | 是否启用应用版本信息（启动日志与 /sys/info 接口） |
+| `enableAppInfo` | boolean | `true` | 是否启用应用版本信息（启动日志与 /sys/info 接口） |
 
 > **注**：优雅停机已交由 uw-nacos-client 的 `NacosGracefulShutdownDelegate` 负责（`spring.cloud.nacos.discovery.graceful-shutdown-wait-time` 控制），本模块不再参与。Swagger 禁用与 LB 缓存禁用由 `UwCommonAppEnvPostProcessor` 在环境准备阶段注入默认项（可被 application.yml 覆盖）。
 
@@ -136,7 +136,7 @@ public static void main(String[] args) {
 </plugin>
 ```
 
-启用后（`uw.common.app.enableSysAppInfo=true`，默认）有两种输出：
+启用后（`uw.common.app.enableAppInfo=true`，默认）有两种输出：
 
 - **启动日志**：输出一行 `SysAppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`，用于核对运行中的进程对应哪次提交。
 - **接口**：`GET /sys/info`，返回同一份数据（`ResponseData<SysAppInfo>`），任意已登录用户可访问，不依赖权限表。
@@ -154,7 +154,7 @@ public static void main(String[] args) {
 ```
 
 > `appName` 取 `spring.application.name`。未经 Maven 打包直接运行（IDE）时 `git.properties` 不存在，除 `appName` 与 `startTime` 外字段为 `null`。
-> 数据由 `SysAppInfoLoader`（Bean）持有：其他模块注入后调用 `getSysAppInfo()` 取用；创建时输出一行 `SysAppInfo: …` 日志。
+> 数据由 `SysAppInfoLoader`（Bean）持有：其他模块注入后调用 `getAppInfo()` 取用；创建时输出一行 `SysAppInfo: …` 日志。
 
 ## 模块结构
 

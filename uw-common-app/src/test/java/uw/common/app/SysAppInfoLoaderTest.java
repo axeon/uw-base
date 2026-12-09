@@ -22,7 +22,7 @@ class SysAppInfoLoaderTest {
      */
     @Test
     void constructor_readsGitProperties() {
-        SysAppInfo appInfo = new SysAppInfoLoader(new MockEnvironment().withProperty("spring.application.name", "uw-auth-center")).getSysAppInfo();
+        SysAppInfo appInfo = new SysAppInfoLoader(new MockEnvironment().withProperty("spring.application.name", "uw-auth-center")).getAppInfo();
 
         assertThat(appInfo.getAppName()).isEqualTo("uw-auth-center");
         assertThat(appInfo.getAppVersion()).isEqualTo("6.2.5");

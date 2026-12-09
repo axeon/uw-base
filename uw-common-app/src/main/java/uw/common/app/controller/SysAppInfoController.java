@@ -42,7 +42,7 @@ public class SysAppInfoController {
     @GetMapping
     @MscPermDeclare(user = UserType.ANY, auth = AuthType.USER, name = "应用版本信息")
     public ResponseData<SysAppInfo> info() {
-        return ResponseData.success(sysAppInfoLoader.getSysAppInfo());
+        return ResponseData.success(sysAppInfoLoader.getAppInfo());
     }
 
 }

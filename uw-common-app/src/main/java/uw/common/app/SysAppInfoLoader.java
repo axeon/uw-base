@@ -19,7 +19,7 @@ import java.util.Properties;
  * 应用版本信息装载器。
  * <p>
  * 创建时读取 classpath 上的 {@value #GIT_PROPERTIES}（git-commit-id-maven-plugin 在构建时生成），
- * 组装成 {@link SysAppInfo} 并输出一行启动日志，之后经 {@link #getSysAppInfo()} 取用。
+ * 组装成 {@link SysAppInfo} 并输出一行启动日志，之后经 {@link #getAppInfo()} 取用。
  * 由 uw-common-app 注册为 Bean，其他模块直接注入。未经 Maven 打包直接运行（IDE、单测）时文件不存在，对应字段为空值。
  * </p>
  */
@@ -68,7 +68,7 @@ public class SysAppInfoLoader {
      *
      * @return 应用版本信息
      */
-    public SysAppInfo getSysAppInfo() {
+    public SysAppInfo getAppInfo() {
         return appInfo;
     }
 

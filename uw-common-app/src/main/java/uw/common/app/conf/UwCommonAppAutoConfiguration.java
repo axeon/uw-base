@@ -192,14 +192,14 @@ public class UwCommonAppAutoConfiguration implements WebMvcConfigurer {
      * 应用版本信息装载器 Bean。
      * <p>
      * 创建时读取一次构建产物 git.properties 并输出启动日志（{@code SysAppInfo: …}），
-     * 其他模块注入 {@link SysAppInfoLoader} 后调用 {@link SysAppInfoLoader#getSysAppInfo()} 取用。
+     * 其他模块注入 {@link SysAppInfoLoader} 后调用 {@link SysAppInfoLoader#getAppInfo()} 取用。
      * </p>
      *
      * @param environment Spring 环境，从中取 spring.application.name 作为应用名称
      * @return 应用版本信息装载器
      */
     @Bean
-    @ConditionalOnProperty(prefix = "uw.common.app", name = "enableSysAppInfo", havingValue = "true", matchIfMissing = true)
+    @ConditionalOnProperty(prefix = "uw.common.app", name = "enableAppInfo", havingValue = "true", matchIfMissing = true)
     public SysAppInfoLoader sysAppInfoLoader(Environment environment) {
         return new SysAppInfoLoader(environment);
     }
@@ -211,7 +211,7 @@ public class UwCommonAppAutoConfiguration implements WebMvcConfigurer {
      * @return 应用版本信息控制器
      */
     @Bean
-    @ConditionalOnProperty(prefix = "uw.common.app", name = "enableSysAppInfo", havingValue = "true", matchIfMissing = true)
+    @ConditionalOnProperty(prefix = "uw.common.app", name = "enableAppInfo", havingValue = "true", matchIfMissing = true)
     public SysAppInfoController sysAppInfoController(SysAppInfoLoader sysAppInfoLoader) {
         return new SysAppInfoController(sysAppInfoLoader);
     }

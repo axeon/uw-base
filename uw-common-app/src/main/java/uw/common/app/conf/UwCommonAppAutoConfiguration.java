@@ -20,15 +20,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.AutoConfigureBefore;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
+import org.springframework.core.env.Environment;
 import org.springframework.format.FormatterRegistry;
-import org.springframework.http.converter.HttpMessageConverter;
-import org.springframework.http.converter.HttpMessageConverters;
 import org.springframework.http.converter.HttpMessageConverters;
 import org.springframework.http.converter.xml.JacksonXmlHttpMessageConverter;
 import org.springframework.web.servlet.LocaleResolver;
@@ -37,8 +37,10 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
 import uw.auth.service.conf.UwAuthServiceAutoConfiguration;
 import uw.auth.service.log.AuthCriticalLogStorage;
-import uw.common.constant.CommonConstants;
+import uw.common.app.AppInfoLoader;
+import uw.common.app.controller.AppInfoController;
 import uw.common.app.service.SysCritLogStorageService;
+import uw.common.constant.CommonConstants;
 import uw.common.util.DateTools;
 
 import java.util.Date;
@@ -50,7 +52,7 @@ import java.util.TimeZone;
  * uw-common-app 启动配置。
  * <p>
  * 在 {@link UwAuthServiceAutoConfiguration} 之后、{@link WebMvcAutoConfiguration} 之前装配，
- * 提供国际化、关键日志存储、LoadBalancer 缓存、Nacos 优雅停机、Swagger 禁用、ObjectMapper 定制等公共能力。
+ * 提供国际化、关键日志存储、LoadBalancer 缓存、Nacos 优雅停机、Swagger 禁用、ObjectMapper 定制、应用版本信息等公共能力。
  * </p>
  */
 @Configuration
@@ -184,6 +186,23 @@ public class UwCommonAppAutoConfiguration implements WebMvcConfigurer {
     public AuthCriticalLogStorage sysCritLogStorageService(UwCommonAppProperties uwAppBaseProperties) {
         logger.info("Init SysCritLogStorageService.");
         return new SysCritLogStorageService(uwAppBaseProperties);
+    }
+
+    /**
+     * 应用版本信息接口 Bean。
+     * <p>
+     * 注册时装载一次构建产物 git.properties 并输出启动日志（{@code AppInfo: …}），
+     * {@link AppInfoController} 从 {@link AppInfoLoader} 取用。
+     * </p>
+     *
+     * @param environment Spring 环境，从中取 spring.application.name 作为应用名称
+     * @return 应用版本信息控制器
+     */
+    @Bean
+    @ConditionalOnProperty(prefix = "uw.common.app", name = "enableAppInfo", havingValue = "true", matchIfMissing = true)
+    public AppInfoController appInfoController(Environment environment) {
+        AppInfoLoader.load(environment);
+        return new AppInfoController();
     }
 
     /**

@@ -8,7 +8,7 @@ import java.util.Locale;
 /**
  * uw-common-app 配置属性。
  * <p>
- * 配置前缀为 {@code uw.common.app}，控制关键日志、i18n、Swagger 等行为。
+ * 配置前缀为 {@code uw.common.app}，控制关键日志、i18n、Swagger、应用版本信息等行为。
  * </p>
  */
 @ConfigurationProperties(prefix = "uw.common.app")
@@ -48,6 +48,11 @@ public class UwCommonAppProperties {
      * 禁用swagger
      */
     private boolean disableSwagger = false;
+
+    /**
+     * 是否启用应用版本信息（启动日志与 /app/info 接口）。
+     */
+    private boolean enableAppInfo = true;
 
     /**
      * 是否开启 CritLog 数据记录服务。
@@ -119,5 +124,23 @@ public class UwCommonAppProperties {
      */
     public void setDisableSwagger(boolean disableSwagger) {
         this.disableSwagger = disableSwagger;
+    }
+
+    /**
+     * 是否启用应用版本信息（启动日志与 /app/info 接口）。
+     *
+     * @return true 表示启用
+     */
+    public boolean isEnableAppInfo() {
+        return enableAppInfo;
+    }
+
+    /**
+     * 设置是否启用应用版本信息。
+     *
+     * @param enableAppInfo 是否启用
+     */
+    public void setEnableAppInfo(boolean enableAppInfo) {
+        this.enableAppInfo = enableAppInfo;
     }
 }

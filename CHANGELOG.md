@@ -1,3 +1,18 @@
+# 2026.1200.0003 版本升级说明
+
+uw-common-app 1.1.123（应用版本信息）+ 根 pom 收拢 `git-commit-id-maven-plugin` 配置。
+
+## uw-common-app（1.1.123）
+1. 新增应用版本信息：启动时读取构建产物 `git.properties`，输出一行启动日志（`AppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`），并提供 `GET /app/info` 接口（`ResponseData<AppInfoVo>`），任意已登录用户可访问。数据由 `AppInfoLoader` 以静态门面提供。
+2. 新增配置项 `uw.common.app.enableAppInfo`（默认 `true`）。
+
+## 根 pom
+1. `git-commit-id-maven-plugin` 的配置收进 `pluginManagement`：`verbose=false`、`failOnNoGitDirectory=false`、`offline=true`、`abbrevLength=16`。下游 pom 仍需声明该插件（execution 由 `spring-boot-starter-parent` 绑定），声明后自动得到以上配置。
+
+## 升级注意
+1. 每个依赖 uw-common-app 的应用启动后都会多出 `GET /app/info`。权限声明为 `UserType.ANY` + `AuthType.USER`：只要求登录，不查权限表，也不会登记到 auth-center 的权限列表，无需给角色分配。
+2. 提交号缩写（`git.commit.id.abbrev`）由 7 位变为 16 位；接口输出的 `gitCommit` 始终是完整提交号，不受影响。
+
 # 2026.1200.0002 版本升级说明
 
 uw-dao 5.3.81、uw-auth-service 6.2.92（异常响应带堆栈的环境口径纳入 `test`）。

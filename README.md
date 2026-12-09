@@ -84,6 +84,7 @@ UW-Base 提供了以下核心能力：
     - 数据历史记录（SysDataHistory）
     - JSON配置管理（JsonConfigHelper）
     - i18n国际化支持（12种语言）
+    - 应用版本信息（启动日志与 `GET /app/info` 接口）
 
 - **技术栈**：Spring Boot, uw-dao, uw-auth-service
 - **使用场景**：后台管理系统、需要数据审计和配置管理的应用

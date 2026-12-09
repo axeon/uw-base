@@ -16,7 +16,7 @@
     </parent>
 
     <properties>
-        <revision>2026.1200.0002</revision>
+        <revision>2026.1200.0003</revision>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <java.version>25</java.version>
@@ -28,7 +28,7 @@
         <uw-auth-service.version>6.2.92</uw-auth-service.version>
         <uw-kv.version>1.5.3</uw-kv.version>
         <uw-common.version>1.1.127</uw-common.version>
-        <uw-common-app.version>1.1.122</uw-common-app.version>
+        <uw-common-app.version>1.1.123</uw-common-app.version>
         <uw-dao.version>5.3.81</uw-dao.version>
         <uw-gateway-client.version>1.1.22</uw-gateway-client.version>
         <uw-httpclient.version>2.3.18</uw-httpclient.version>
@@ -339,6 +339,21 @@
                             </goals>
                         </execution>
                     </executions>
+                </plugin>
+                <!-- 构建期生成 git.properties（git.commit.id / git.branch / git.commit.time / git.build.version / git.build.time 等），
+                     是运行期应用版本信息（uw-common-app 的 AppInfoLoader）的唯一来源。
+                     仅对显式声明本插件的模块生效（下游 center 的 pom 声明，uw-base 子模块不声明）。版本由 Spring Boot 管理，
+                     execution（revision 目标）由 spring-boot-starter-parent 的 pluginManagement 绑定。无 .git 目录时不致构建失败
+                     （源码包构建），不访问远程仓库，提交号缩写取 16 位（默认 7 位在仓库变大后易歧义）。 -->
+                <plugin>
+                    <groupId>io.github.git-commit-id</groupId>
+                    <artifactId>git-commit-id-maven-plugin</artifactId>
+                    <configuration>
+                        <verbose>false</verbose>
+                        <failOnNoGitDirectory>false</failOnNoGitDirectory>
+                        <offline>true</offline>
+                        <abbrevLength>16</abbrevLength>
+                    </configuration>
                 </plugin>
             </plugins>
         </pluginManagement>

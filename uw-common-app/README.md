@@ -9,6 +9,7 @@
 - **数据历史记录**：通过 `SysDataHistoryHelper` 记录实体变更快照到 `sys_data_history`，支持数据回滚与审计。
 - **i18n 国际化**：内置 12 种语言的校验/响应码国际化资源。
 - **应用启动引导**：`AppBootStrap` 解决多模块同后缀组件的 bean 命名冲突。
+- **应用版本信息**：启动日志输出一行版本与提交信息，并提供 `GET /app/info` 接口查询（数据来自构建产物 git.properties，无需配置）。
 
 > 常量/响应码（CommonConstants/CommonState/CommonResponseCode/ValidateResponseCode）、JSON 配置（JsonConfigHelper/JsonConfigBox/JsonConfigParam）、Schema 校验（SchemaValidateHelper）、URL 参数构建（QueryParamHelper）已迁移到 uw-common，详见 [uw-common/README.md](../uw-common/README.md)。
 
@@ -33,6 +34,7 @@
 | `localeDefault` | Locale | `zh_CN` | 默认语言（Accept-Language 缺失或匹配失败时使用） |
 | `localeList` | List&lt;Locale&gt; | 12 种已覆盖语言 | 可选语言列表，参与 Accept-Language 匹配 |
 | `disableSwagger` | boolean | `false` | 是否禁用 Swagger 接口（/v3/api-docs、/swagger-ui） |
+| `enableAppInfo` | boolean | `true` | 是否启用应用版本信息（启动日志与 /app/info 接口） |
 
 > **注**：优雅停机已交由 uw-nacos-client 的 `NacosGracefulShutdownDelegate` 负责（`spring.cloud.nacos.discovery.graceful-shutdown-wait-time` 控制），本模块不再参与。Swagger 禁用与 LB 缓存禁用由 `UwCommonAppEnvPostProcessor` 在环境准备阶段注入默认项（可被 application.yml 覆盖）。
 
@@ -123,11 +125,45 @@ public static void main(String[] args) {
 }
 ```
 
+## 应用版本信息
+
+构建时 `git-commit-id-maven-plugin` 生成 `git.properties` 并随应用打包（提交 id、分支、提交时间、构建版本、构建时间）。应用的 pom 声明该插件即可（配置在根 pom 的 `pluginManagement`）：
+
+```xml
+<plugin>
+    <groupId>io.github.git-commit-id</groupId>
+    <artifactId>git-commit-id-maven-plugin</artifactId>
+</plugin>
+```
+
+启用后（`uw.common.app.enableAppInfo=true`，默认）有两种输出：
+
+- **启动日志**：输出一行 `AppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`，用于核对运行中的进程对应哪次提交。
+- **接口**：`GET /app/info`，返回同一份数据（`ResponseData<AppInfoVo>`），任意已登录用户可访问，不依赖权限表。
+
+```json
+{
+  "appName": "uw-auth-center",
+  "appVersion": "6.2.5",
+  "gitCommit": "1fd5b4103ed7ab8328999fece9b5a30bed8f7887",
+  "gitBranch": "main",
+  "commitTime": "2026-12-06T23:30:29.000+08:00",
+  "buildTime": "2026-12-09T15:19:17.000+08:00",
+  "startTime": "2026-12-09T15:19:33.000+08:00"
+}
+```
+
+> `appName` 取 `spring.application.name`。未经 Maven 打包直接运行（IDE）时 `git.properties` 不存在，除 `appName` 与 `startTime` 外字段为 `null`。
+> 数据由 `AppInfoLoader` 以静态门面提供（`load` 启动时调用一次，`get` 取用），其他模块可直接取用。
+
 ## 模块结构
 
 ```
 uw.common.app
 ├── AppBootStrap                       应用启动引导
+├── AppInfoLoader                      应用版本信息装载（git.properties）
+├── controller/AppInfoController       应用版本信息接口（GET /app/info）
+├── vo/AppInfoVo                       应用版本信息
 ├── conf/                              自动配置
 │   ├── CommonAppAutoConfiguration     启动配置（i18n/日志/ObjectMapper 定制）
 │   ├── CommonAppEnvPostProcessor     免配置默认项（Swagger/LB缓存禁用）

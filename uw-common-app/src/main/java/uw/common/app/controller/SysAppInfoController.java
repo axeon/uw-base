@@ -3,9 +3,6 @@ package uw.common.app.controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import uw.auth.service.annotation.MscPermDeclare;
-import uw.auth.service.constant.AuthType;
-import uw.auth.service.constant.UserType;
 import uw.common.app.SysAppInfoLoader;
 import uw.common.app.vo.SysAppInfo;
 import uw.common.response.ResponseData;
@@ -13,7 +10,8 @@ import uw.common.response.ResponseData;
 /**
  * 应用版本信息控制器。
  * <p>
- * 供运维与前端查询当前进程的版本与提交信息。任意已登录用户可访问（不依赖权限表）。
+ * 供运维与前端查询当前进程的版本与提交信息。匿名接口：不加 {@code @MscPermDeclare}，不校验 Token；
+ * 因此只输出构建信息（版本、提交、分支、时间），不放主机、端口、JDK 版本等会扩大攻击面的内容。
  * </p>
  */
 @RestController
@@ -40,7 +38,6 @@ public class SysAppInfoController {
      * @return 应用版本信息
      */
     @GetMapping
-    @MscPermDeclare(user = UserType.ANY, auth = AuthType.USER, name = "应用版本信息")
     public ResponseData<SysAppInfo> info() {
         return ResponseData.success(sysAppInfoLoader.getAppInfo());
     }

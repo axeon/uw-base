@@ -6,7 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
-import uw.common.app.vo.AppInfoVo;
+import uw.common.app.vo.AppInfo;
 import uw.common.util.DateTools;
 
 import java.io.IOException;
@@ -18,12 +18,12 @@ import java.util.Properties;
 /**
  * 应用版本信息装载器。
  * <p>
- * 读取 classpath 上的 {@value #GIT_PROPERTIES}（git-commit-id-maven-plugin 在构建时生成），
- * 组装成 {@link AppInfoVo} 后以静态门面提供：{@link #load} 在应用启动时调用一次，
- * {@link #get} 供接口取用。未经 Maven 打包直接运行（IDE、单测）时文件不存在，对应字段为空值。
+ * 创建时读取 classpath 上的 {@value #GIT_PROPERTIES}（git-commit-id-maven-plugin 在构建时生成），
+ * 组装成 {@link AppInfo} 并输出一行启动日志，之后经 {@link #getAppInfo()} 取用。
+ * 由 uw-common-app 注册为 Bean，其他模块直接注入。未经 Maven 打包直接运行（IDE、单测）时文件不存在，对应字段为空值。
  * </p>
  */
-public final class AppInfoLoader {
+public class AppInfoLoader {
 
     /**
      * 日志记录器。
@@ -38,47 +38,37 @@ public final class AppInfoLoader {
     /**
      * 应用版本信息。
      */
-    private static AppInfoVo appInfo;
+    private final AppInfo appInfo;
 
     /**
-     * 私有构造器，禁止实例化。
-     */
-    private AppInfoLoader() {
-    }
-
-    /**
-     * 装载应用版本信息并输出一行启动日志。
+     * 构造函数：读取 git.properties 并输出启动日志。
      *
      * @param environment Spring 环境，从中取 spring.application.name 作为应用名称
-     * @return 应用版本信息
      */
-    public static synchronized AppInfoVo load(Environment environment) {
-        if (appInfo == null) {
-            Properties properties = new Properties();
-            Resource resource = new ClassPathResource(GIT_PROPERTIES);
-            if (resource.exists()) {
-                try (InputStream inputStream = resource.getInputStream()) {
-                    properties.load(inputStream);
-                } catch (IOException e) {
-                    throw new IllegalStateException("failed to load " + GIT_PROPERTIES, e);
-                }
+    public AppInfoLoader(Environment environment) {
+        Properties properties = new Properties();
+        Resource resource = new ClassPathResource(GIT_PROPERTIES);
+        if (resource.exists()) {
+            try (InputStream inputStream = resource.getInputStream()) {
+                properties.load(inputStream);
+            } catch (IOException e) {
+                throw new IllegalStateException("failed to load " + GIT_PROPERTIES, e);
             }
-            appInfo = of(properties, environment);
-            logger.info("AppInfo: name={} version={} commit={} branch={} buildTime={} commitTime={} startTime={}",
-                    appInfo.getAppName(), appInfo.getAppVersion(), appInfo.getGitCommit(), appInfo.getGitBranch(),
-                    DateTools.dateToString(appInfo.getBuildTime(), DateTools.DATE_MILLIS_ISO),
-                    DateTools.dateToString(appInfo.getCommitTime(), DateTools.DATE_MILLIS_ISO),
-                    DateTools.dateToString(appInfo.getStartTime(), DateTools.DATE_MILLIS_ISO));
         }
-        return appInfo;
+        this.appInfo = of(properties, environment);
+        logger.info("AppInfo: name={} version={} commit={} branch={} buildTime={} commitTime={} startTime={}",
+                appInfo.getAppName(), appInfo.getAppVersion(), appInfo.getGitCommit(), appInfo.getGitBranch(),
+                DateTools.dateToString(appInfo.getBuildTime(), DateTools.DATE_MILLIS_ISO),
+                DateTools.dateToString(appInfo.getCommitTime(), DateTools.DATE_MILLIS_ISO),
+                DateTools.dateToString(appInfo.getStartTime(), DateTools.DATE_MILLIS_ISO));
     }
 
     /**
-     * 获取已装载的应用版本信息。
+     * 获取应用版本信息。
      *
-     * @return 应用版本信息，未装载时为 null
+     * @return 应用版本信息
      */
-    public static AppInfoVo get() {
+    public AppInfo getAppInfo() {
         return appInfo;
     }
 
@@ -89,8 +79,8 @@ public final class AppInfoLoader {
      * @param environment Spring 环境，从中取 spring.application.name 作为应用名称
      * @return 应用版本信息
      */
-    public static AppInfoVo of(Properties properties, Environment environment) {
-        AppInfoVo info = new AppInfoVo();
+    static AppInfo of(Properties properties, Environment environment) {
+        AppInfo info = new AppInfo();
         info.setAppName(environment.getProperty("spring.application.name"));
         info.setAppVersion(properties.getProperty("git.build.version"));
         info.setGitCommit(properties.getProperty("git.commit.id"));

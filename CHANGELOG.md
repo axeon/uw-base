@@ -3,7 +3,7 @@
 uw-common-app 1.1.123（应用版本信息）+ 根 pom 收拢 `git-commit-id-maven-plugin` 配置。
 
 ## uw-common-app（1.1.123）
-1. 新增应用版本信息：启动时读取构建产物 `git.properties`，输出一行启动日志（`AppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`），并提供 `GET /app/info` 接口（`ResponseData<AppInfoVo>`），任意已登录用户可访问。数据由 `AppInfoLoader` 以静态门面提供。
+1. 新增应用版本信息：启动时读取构建产物 `git.properties`，输出一行启动日志（`AppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`），并提供 `GET /uw/appInfo` 接口（`ResponseData<AppInfo>`），任意已登录用户可访问。数据由 `AppInfoLoader`（Bean）持有，其他模块注入后调用 `getAppInfo()` 取用。
 2. 新增配置项 `uw.common.app.enableAppInfo`（默认 `true`）。
 
 ## 根 pom
@@ -16,7 +16,7 @@ uw-common-app 1.1.123（应用版本信息）+ 根 pom 收拢 `git-commit-id-mav
 4. 新增 `script/test-env.py`（从 IDE 运行配置的 nacos 凭据导出测试环境变量），用法见 README「运行测试」。
 
 ## 升级注意
-1. 每个依赖 uw-common-app 的应用启动后都会多出 `GET /app/info`。权限声明为 `UserType.ANY` + `AuthType.USER`：只要求登录，不查权限表，也不会登记到 auth-center 的权限列表，无需给角色分配。
+1. 每个依赖 uw-common-app 的应用启动后都会多出 `GET /uw/appInfo`。权限声明为 `UserType.ANY` + `AuthType.USER`：只要求登录，不查权限表，也不会登记到 auth-center 的权限列表，无需给角色分配。
 2. 提交号缩写（`git.commit.id.abbrev`）由 7 位变为 16 位；接口输出的 `gitCommit` 始终是完整提交号，不受影响。
 
 # 2026.1200.0002 版本升级说明

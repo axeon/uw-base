@@ -7,7 +7,7 @@ import uw.auth.service.annotation.MscPermDeclare;
 import uw.auth.service.constant.AuthType;
 import uw.auth.service.constant.UserType;
 import uw.common.app.AppInfoLoader;
-import uw.common.app.vo.AppInfoVo;
+import uw.common.app.vo.AppInfo;
 import uw.common.response.ResponseData;
 
 /**
@@ -17,8 +17,22 @@ import uw.common.response.ResponseData;
  * </p>
  */
 @RestController
-@RequestMapping("/app/info")
+@RequestMapping("/uw/appInfo")
 public class AppInfoController {
+
+    /**
+     * 应用版本信息装载器。
+     */
+    private final AppInfoLoader appInfoLoader;
+
+    /**
+     * 构造函数。
+     *
+     * @param appInfoLoader 应用版本信息装载器
+     */
+    public AppInfoController(AppInfoLoader appInfoLoader) {
+        this.appInfoLoader = appInfoLoader;
+    }
 
     /**
      * 查询应用版本信息。
@@ -27,8 +41,8 @@ public class AppInfoController {
      */
     @GetMapping
     @MscPermDeclare(user = UserType.ANY, auth = AuthType.USER, name = "应用版本信息")
-    public ResponseData<AppInfoVo> info() {
-        return ResponseData.success(AppInfoLoader.get());
+    public ResponseData<AppInfo> info() {
+        return ResponseData.success(appInfoLoader.getAppInfo());
     }
 
 }

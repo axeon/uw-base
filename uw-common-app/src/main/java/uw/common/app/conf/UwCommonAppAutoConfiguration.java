@@ -189,20 +189,31 @@ public class UwCommonAppAutoConfiguration implements WebMvcConfigurer {
     }
 
     /**
-     * 应用版本信息接口 Bean。
+     * 应用版本信息装载器 Bean。
      * <p>
-     * 注册时装载一次构建产物 git.properties 并输出启动日志（{@code AppInfo: …}），
-     * {@link AppInfoController} 从 {@link AppInfoLoader} 取用。
+     * 创建时读取一次构建产物 git.properties 并输出启动日志（{@code AppInfo: …}），
+     * 其他模块注入 {@link AppInfoLoader} 后调用 {@link AppInfoLoader#getAppInfo()} 取用。
      * </p>
      *
      * @param environment Spring 环境，从中取 spring.application.name 作为应用名称
+     * @return 应用版本信息装载器
+     */
+    @Bean
+    @ConditionalOnProperty(prefix = "uw.common.app", name = "enableAppInfo", havingValue = "true", matchIfMissing = true)
+    public AppInfoLoader appInfoLoader(Environment environment) {
+        return new AppInfoLoader(environment);
+    }
+
+    /**
+     * 应用版本信息接口 Bean。
+     *
+     * @param appInfoLoader 应用版本信息装载器
      * @return 应用版本信息控制器
      */
     @Bean
     @ConditionalOnProperty(prefix = "uw.common.app", name = "enableAppInfo", havingValue = "true", matchIfMissing = true)
-    public AppInfoController appInfoController(Environment environment) {
-        AppInfoLoader.load(environment);
-        return new AppInfoController();
+    public AppInfoController appInfoController(AppInfoLoader appInfoLoader) {
+        return new AppInfoController(appInfoLoader);
     }
 
     /**

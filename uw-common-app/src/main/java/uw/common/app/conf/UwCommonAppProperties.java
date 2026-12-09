@@ -50,7 +50,7 @@ public class UwCommonAppProperties {
     private boolean disableSwagger = false;
 
     /**
-     * 是否启用应用版本信息（启动日志与 /app/info 接口）。
+     * 是否启用应用版本信息（启动日志与 /uw/appInfo 接口）。
      */
     private boolean enableAppInfo = true;
 
@@ -127,7 +127,7 @@ public class UwCommonAppProperties {
     }
 
     /**
-     * 是否启用应用版本信息（启动日志与 /app/info 接口）。
+     * 是否启用应用版本信息（启动日志与 /uw/appInfo 接口）。
      *
      * @return true 表示启用
      */

@@ -1,5 +1,6 @@
 package uw.log.es;
 
+import org.junit.Assume;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import uw.common.util.JsonUtils;
@@ -24,7 +25,8 @@ public class LogClientDSLTest {
     public static void setUpTest() {
         UwLogEsProperties logClientProperties = new UwLogEsProperties();
         UwLogEsProperties.EsConfig esConfig = new UwLogEsProperties.EsConfig();
-        // 连 dev（10.0.0.10:9200）；凭据经环境变量注入（UW_TEST_ES_PASSWORD），勿提交明文。
+        // 连 dev（10.0.0.10:9200）；凭据经环境变量注入（UW_TEST_ES_PASSWORD），未设置时整类跳过。
+        Assume.assumeTrue(System.getenv("UW_TEST_ES_PASSWORD") != null);
         esConfig.setServer(System.getProperty("uw.test.es.server", "http://10.0.0.10:9200"));
         esConfig.setUsername(System.getProperty("uw.test.es.username", "elastic"));
         esConfig.setPassword(System.getProperty("uw.test.es.password", System.getenv("UW_TEST_ES_PASSWORD") == null ? "" : System.getenv("UW_TEST_ES_PASSWORD")));

@@ -2,6 +2,7 @@ package uw.log.es;
 
 import org.apache.commons.lang3.RandomStringUtils;
 import org.assertj.core.util.Lists;
+import org.junit.Assume;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import uw.common.util.SystemClock;
@@ -21,11 +22,13 @@ public class LogClientReadModeTest {
 
     @BeforeClass
     public static void setUp() {
+        // 连 dev（10.0.0.10:9200）；凭据经环境变量注入（UW_TEST_ES_PASSWORD），未设置时整类跳过。
+        Assume.assumeTrue(System.getenv("UW_TEST_ES_PASSWORD") != null);
         UwLogEsProperties logClientProperties = new UwLogEsProperties();
         UwLogEsProperties.EsConfig esConfig = new UwLogEsProperties.EsConfig();
         esConfig.setServer("http://10.0.0.10:9200");
         esConfig.setUsername("elastic");
-        esConfig.setPassword("espasswd");
+        esConfig.setPassword(System.getenv("UW_TEST_ES_PASSWORD"));
         esConfig.setAppInfoOverwrite(false);
         logClientProperties.setEs(esConfig);
         logClient = new LogClient(new LogService(logClientProperties, null, null));

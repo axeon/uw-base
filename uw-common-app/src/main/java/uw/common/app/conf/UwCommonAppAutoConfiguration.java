@@ -191,7 +191,7 @@ public class UwCommonAppAutoConfiguration implements WebMvcConfigurer {
     /**
      * 应用版本信息装载器 Bean。
      * <p>
-     * 创建时读取一次构建产物 git.properties 并输出启动日志（{@code SysSysAppInfo: …}），
+     * 创建时读取一次构建产物 git.properties 并输出启动日志（{@code SysAppInfo: …}），
      * 其他模块注入 {@link SysAppInfoLoader} 后调用 {@link SysAppInfoLoader#getSysAppInfo()} 取用。
      * </p>
      *

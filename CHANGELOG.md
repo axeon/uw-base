@@ -3,7 +3,7 @@
 uw-common-app 1.1.123（应用版本信息）+ 根 pom 收拢 `git-commit-id-maven-plugin` 配置。
 
 ## uw-common-app（1.1.123）
-1. 新增应用版本信息：启动时读取构建产物 `git.properties`，输出一行启动日志（`SysSysAppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`），并提供 `GET /sys/info` 接口（`ResponseData<SysAppInfo>`），任意已登录用户可访问。数据由 `SysAppInfoLoader`（Bean）持有，其他模块注入后调用 `getSysAppInfo()` 取用。
+1. 新增应用版本信息：启动时读取构建产物 `git.properties`，输出一行启动日志（`SysAppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`），并提供 `GET /sys/info` 接口（`ResponseData<SysAppInfo>`），任意已登录用户可访问。数据由 `SysAppInfoLoader`（Bean）持有，其他模块注入后调用 `getSysAppInfo()` 取用。
 2. 新增配置项 `uw.common.app.enableSysAppInfo`（默认 `true`）。
 
 ## 根 pom

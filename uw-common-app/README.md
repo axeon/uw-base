@@ -138,7 +138,7 @@ public static void main(String[] args) {
 
 启用后（`uw.common.app.enableSysAppInfo=true`，默认）有两种输出：
 
-- **启动日志**：输出一行 `SysSysAppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`，用于核对运行中的进程对应哪次提交。
+- **启动日志**：输出一行 `SysAppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`，用于核对运行中的进程对应哪次提交。
 - **接口**：`GET /sys/info`，返回同一份数据（`ResponseData<SysAppInfo>`），任意已登录用户可访问，不依赖权限表。
 
 ```json
@@ -154,7 +154,7 @@ public static void main(String[] args) {
 ```
 
 > `appName` 取 `spring.application.name`。未经 Maven 打包直接运行（IDE）时 `git.properties` 不存在，除 `appName` 与 `startTime` 外字段为 `null`。
-> 数据由 `SysAppInfoLoader`（Bean）持有：其他模块注入后调用 `getSysAppInfo()` 取用；创建时输出一行 `SysSysAppInfo: …` 日志。
+> 数据由 `SysAppInfoLoader`（Bean）持有：其他模块注入后调用 `getSysAppInfo()` 取用；创建时输出一行 `SysAppInfo: …` 日志。
 
 ## 模块结构
 

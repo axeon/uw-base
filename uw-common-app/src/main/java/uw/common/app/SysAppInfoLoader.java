@@ -56,7 +56,7 @@ public class SysAppInfoLoader {
             }
         }
         this.appInfo = of(properties, environment);
-        logger.info("SysSysAppInfo: name={} version={} commit={} branch={} buildTime={} commitTime={} startTime={}",
+        logger.info("SysAppInfo: name={} version={} commit={} branch={} buildTime={} commitTime={} startTime={}",
                 appInfo.getAppName(), appInfo.getAppVersion(), appInfo.getGitCommit(), appInfo.getGitBranch(),
                 DateTools.dateToString(appInfo.getBuildTime(), DateTools.DATE_MILLIS_ISO),
                 DateTools.dateToString(appInfo.getCommitTime(), DateTools.DATE_MILLIS_ISO),

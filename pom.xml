@@ -16,7 +16,7 @@
     </parent>
 
     <properties>
-        <revision>2026.1200.0005</revision>
+        <revision>2026.1200.0006</revision>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <java.version>25</java.version>
@@ -343,21 +343,6 @@
                         </execution>
                     </executions>
                 </plugin>
-                <!-- 构建期生成 git.properties（git.commit.id / git.branch / git.commit.time / git.build.version / git.build.time 等），
-                     是运行期应用版本信息（uw-common-app 的 SysAppInfoLoader）的唯一来源。
-                     仅对显式声明本插件的模块生效（下游 center 的 pom 声明，uw-base 子模块不声明）。版本由 Spring Boot 管理，
-                     execution（revision 目标）由 spring-boot-starter-parent 的 pluginManagement 绑定。无 .git 目录时不致构建失败
-                     （源码包构建），不访问远程仓库，提交号缩写取 16 位（默认 7 位在仓库变大后易歧义）。 -->
-                <plugin>
-                    <groupId>io.github.git-commit-id</groupId>
-                    <artifactId>git-commit-id-maven-plugin</artifactId>
-                    <configuration>
-                        <verbose>false</verbose>
-                        <failOnNoGitDirectory>false</failOnNoGitDirectory>
-                        <offline>true</offline>
-                        <abbrevLength>16</abbrevLength>
-                    </configuration>
-                </plugin>
             </plugins>
         </pluginManagement>
         <plugins>
@@ -377,6 +362,23 @@
                     <flattenMode>resolveCiFriendliesOnly</flattenMode>
                     <!-- inherited=插件默认语义（依赖版本按 DM 标准解析，pom 结构不动），显式压掉 pluginManagement 的 direct -->
                     <flattenDependencyMode>inherited</flattenDependencyMode>
+                </configuration>
+            </plugin>
+            <!-- 构建期生成 git.properties（git.commit.id / git.branch / git.commit.time / git.build.version / git.build.time 等），
+                 是运行期应用版本信息（uw-common-app 的 SysAppInfoHelper）的唯一来源。声明在这里（不是 pluginManagement）：
+                 随继承对所有项目生效——19 个子模块与以本 pom 为 parent 的下游应用都不用再声明。库 jar 里因此也各带一份
+                 本仓库的 git.properties（1KB 左右）；应用的 fat jar 里自己的那份在 BOOT-INF/classes 下、排在库 jar 前面，
+                 读到的是应用自己的。版本由 Spring Boot 管理，execution（revision 目标）由 spring-boot-starter-parent 的
+                 pluginManagement 绑定。无 .git 目录时不致构建失败（源码包构建），不访问远程仓库，提交号缩写取 16 位
+                 （默认 7 位在仓库变大后易歧义）。 -->
+            <plugin>
+                <groupId>io.github.git-commit-id</groupId>
+                <artifactId>git-commit-id-maven-plugin</artifactId>
+                <configuration>
+                    <verbose>false</verbose>
+                    <failOnNoGitDirectory>false</failOnNoGitDirectory>
+                    <offline>true</offline>
+                    <abbrevLength>16</abbrevLength>
                 </configuration>
             </plugin>
             <!-- 测试 JVM 时长上限（随继承生效于子模块与下游）：拿不到中间件连接的测试不会失败而是反复等超时，这里兜底判失败。

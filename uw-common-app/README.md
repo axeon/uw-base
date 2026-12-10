@@ -127,14 +127,7 @@ public static void main(String[] args) {
 
 ## 应用版本信息
 
-构建时 `git-commit-id-maven-plugin` 生成 `git.properties` 并随应用打包（提交 id、分支、提交时间、构建版本、构建时间）。应用的 pom 声明该插件即可（配置在根 pom 的 `pluginManagement`）：
-
-```xml
-<plugin>
-    <groupId>io.github.git-commit-id</groupId>
-    <artifactId>git-commit-id-maven-plugin</artifactId>
-</plugin>
-```
+构建时 `git-commit-id-maven-plugin` 生成 `git.properties` 并随应用打包（提交 id、分支、提交时间、构建版本、构建时间）。插件在 uw-base 根 pom 的 `build/plugins` 里统一声明，应用的 pom 不用再写。在没有 `.git` 的目录里构建（源码包）时版本字段为空。
 
 启用后（`uw.common.app.enableAppInfo=true`，默认）有两种输出：
 

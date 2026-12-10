@@ -8,7 +8,7 @@
 - `SysAppInfo.activeProfiles` 为生效的 profile 列表。
 - `SysAppInfoHelper` 注册为 Bean（只为创建时读一次并打启动日志），业务里直接调静态方法 `SysAppInfoHelper.getAppInfo()`，不用注入。
 - 新增配置项 `uw.common.app.enableAppInfo`（默认 `true`），置为 `false` 可关闭启动日志与接口。
-- 应用 pom 需声明 `git-commit-id-maven-plugin`（配置见根 pom `pluginManagement`）；未声明时接口与日志仍可用，仅版本字段为空。
+- `git-commit-id-maven-plugin` 由根 pom 的 `build/plugins` 统一声明，应用 pom 不用声明。在没有 `.git` 的目录里构建（源码包）时版本字段为空。
 
 ## Unreleased
 

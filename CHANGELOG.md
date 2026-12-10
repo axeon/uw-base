@@ -1,4 +1,4 @@
-# 2026.1200.0005 版本升级说明
+# 2026.1200.0006 版本升级说明
 
 uw-common-app 1.1.123（应用版本信息）、uw-dao 5.3.82（`getLatestErrors`）、uw-webot 1.0.25（整体重写：取消浏览器进程池，改为会话模型）+ 根 pom 收拢 `git-commit-id-maven-plugin` 配置。
 
@@ -17,7 +17,8 @@ uw-common-app 1.1.123（应用版本信息）、uw-dao 5.3.82（`getLatestErrors
 4. 没有发布过的 1.0.24（浏览器池并发借页超限修复）随池一起删除。详见 `uw-webot/CHANGELOG.md`。
 
 ## 根 pom
-1. `git-commit-id-maven-plugin` 的配置收进 `pluginManagement`：`verbose=false`、`failOnNoGitDirectory=false`、`offline=true`、`abbrevLength=16`。下游 pom 仍需声明该插件（execution 由 `spring-boot-starter-parent` 绑定），声明后自动得到以上配置。
+1. `git-commit-id-maven-plugin` 在根 pom 的 `build/plugins` 里声明：随继承对所有项目生效，下游应用的 pom 不用再声明（已有的声明可以删掉）。配置：`verbose=false`、`failOnNoGitDirectory=false`、`offline=true`、`abbrevLength=16`；execution 由 `spring-boot-starter-parent` 绑定。
+2. uw-base 的 19 个库 jar 里也各带一份本仓库的 `git.properties`（1KB 左右）。应用的 fat jar 里自己的那份在 `BOOT-INF/classes` 下、排在库 jar 前面，应用版本信息读到的是应用自己的。
 
 ## 测试
 1. 依赖 dev 中间件的测试类（uw-kv 的 Redis 测试、uw-dao 的发号器测试、uw-task 的 `UwTaskIntegrationTest`、uw-log-es 连 dev ES 的 `LogClientReadModeTest` 与 `LogClientDSLTest`）按 `UW_TEST_*_PASSWORD` 环境变量决定是否执行，变量缺失时跳过。

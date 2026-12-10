@@ -346,11 +346,16 @@ MyDB服务客户端，用于访问MyDB数据服务。
 <parent>
   <groupId>pub.xili</groupId>
   <artifactId>uw-base</artifactId>
-  <version>2026.1000.0000</version>
+  <version>2026.1200.0006</version>
   <relativePath/>
 </parent>
 
 ```
+
+以 uw-base 为 parent 的项目会继承下面两个根 pom 里声明的构建插件，应用不用再写：
+
+- **`git-commit-id-maven-plugin`**：构建时生成 `git.properties`（提交号、分支、提交时间、构建版本、构建时间），打进应用的 classpath，是应用版本信息（[uw-common-app](uw-common-app/README.md) 的 `SysAppInfoHelper.getAppInfo()`、启动日志、`GET /sys/info`）的唯一来源。用来核对运行中的进程对应哪次提交。没有 `.git` 目录（源码包构建）时不报错，版本字段为空。应用 pom 里原有的插件声明可以删掉。
+- **surefire 的时长上限**：`uw.surefire.timeout`（默认 600 秒），见[运行测试](#运行测试)。
 
 ### 2. 添加所需模块依赖
 

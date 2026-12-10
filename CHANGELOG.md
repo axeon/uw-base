@@ -1,11 +1,11 @@
-# 2026.1200.0007 版本升级说明
+# 2026.1200.0008 版本升级说明
 
-uw-common-app 1.1.124（应用版本信息：`/sys/info` 直接返回 `SysAppInfo`）、uw-dao 5.3.82（`getLatestErrors`）、uw-webot 1.0.25（整体重写：取消浏览器进程池，改为会话模型）+ 根 pom 收拢 `git-commit-id-maven-plugin` 配置。
+uw-common-app 1.1.125（随根 pom 升版，代码与 1.1.124 相同）、uw-dao 5.3.82（`getLatestErrors`）、uw-webot 1.0.25（整体重写：取消浏览器进程池，改为会话模型）+ 根 pom 收拢 `git-commit-id-maven-plugin` 配置。
 
 ## uw-dao（5.3.82）
 1. 新增 `DaoManager.getLatestErrors()`：取走当前线程上自上次取走以来报错的 dao 调用的原始异常（带堆栈）。非 dev/debug/test 环境的 `ResponseData` 仍只返回固定文案，后台程序需要失败原因时紧跟失败的 dao 调用、在同一线程上取。详见 `uw-dao/README.md` 的 Q8。
 
-## uw-common-app（1.1.124）
+## uw-common-app（1.1.125）
 1. 新增应用版本信息：启动时读取构建产物 `git.properties`，输出一行启动日志（`SysAppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`），并提供 `GET /sys/info` 接口（直接返回 `SysAppInfo`，不包 `ResponseData`），匿名接口，不需要登录。业务里直接调静态方法 `SysAppInfoHelper.getAppInfo()` 取用，不用注入。
 2. `SysAppInfo.activeProfiles` 为生效的 profile 列表。
 3. 新增配置项 `uw.common.app.enableAppInfo`（默认 `true`）。
@@ -18,7 +18,8 @@ uw-common-app 1.1.124（应用版本信息：`/sys/info` 直接返回 `SysAppInf
 
 ## 根 pom
 1. `git-commit-id-maven-plugin` 在根 pom 的 `build/plugins` 里声明：随继承对所有项目生效，下游应用的 pom 不用再声明（已有的声明可以删掉）。配置：`verbose=false`、`failOnNoGitDirectory=false`、`offline=true`、`abbrevLength=16`；execution 由 `spring-boot-starter-parent` 绑定。
-2. uw-base 的 19 个库 jar 里也各带一份本仓库的 `git.properties`（1KB 左右）。应用的 fat jar 里自己的那份在 `BOOT-INF/classes` 下、排在库 jar 前面，应用版本信息读到的是应用自己的。
+2. 插件的构建时间（`git.build.time`）取 Maven 的构建时间戳（`${maven.build.timestamp}`）。此前它取 `project.build.outputTimestamp`，CI 的 runner 上是 Maven 3.10，这个属性有默认值 `1980-02-01`，CI 构建出来的镜像里 `buildTime` 恒为 1980 年；本地 Maven 3.9 没有这个默认值，所以本地看不出来。
+3. uw-base 的 19 个库 jar 里也各带一份本仓库的 `git.properties`（1KB 左右）。应用的 fat jar 里自己的那份在 `BOOT-INF/classes` 下、排在库 jar 前面，应用版本信息读到的是应用自己的。
 
 ## 测试
 1. 依赖 dev 中间件的测试类（uw-kv 的 Redis 测试、uw-dao 的发号器测试、uw-task 的 `UwTaskIntegrationTest`、uw-log-es 连 dev ES 的 `LogClientReadModeTest` 与 `LogClientDSLTest`）按 `UW_TEST_*_PASSWORD` 环境变量决定是否执行，变量缺失时跳过。

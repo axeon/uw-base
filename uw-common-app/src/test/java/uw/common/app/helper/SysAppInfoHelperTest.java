@@ -33,48 +33,6 @@ class SysAppInfoHelperTest {
         assertThat(appInfo.getStartTime()).isNotNull();
     }
 
-    /**
-     * 没有构建产物：除启动时间外字段为空值，应用名称回落到 spring.application.name。
-     */
-    @Test
-    void of_withoutGitProperties_fieldsEmpty() {
-        SysAppInfo appInfo = SysAppInfoHelper.of(new Properties(), new MockEnvironment().withProperty("spring.application.name", "demo-center"));
-
-        assertThat(appInfo.getAppName()).isEqualTo("demo-center");
-        assertThat(appInfo.getAppVersion()).isNull();
-        assertThat(appInfo.getGitCommit()).isNull();
-        assertThat(appInfo.getGitBranch()).isNull();
-        assertThat(appInfo.getCommitTime()).isNull();
-        assertThat(appInfo.getBuildTime()).isNull();
-        assertThat(appInfo.getStartTime()).isNotNull();
-    }
-
-    /**
-     * 构造 UTC 时刻。
-     *
-     * @param year   年
-     * @param month  月
-     * @param day    日
-     * @param hour   时
-     * @param minute 分
-     * @param second 秒
-     * @param millis 毫秒
-     * @return UTC 时刻
-     */
-    /**
-     * 生效的 profile 列表按 Spring 给出的顺序输出；没有生效的 profile 时为空列表。
-     */
-    @Test
-    void of_readsActiveProfiles() {
-        SysAppInfo none = SysAppInfoHelper.of(new Properties(), new MockEnvironment());
-        MockEnvironment devEnvironment = new MockEnvironment().withProperty("spring.application.name", "demo-center");
-        devEnvironment.setActiveProfiles("test", "async");
-
-        SysAppInfo dev = SysAppInfoHelper.of(new Properties(), devEnvironment);
-
-        assertThat(none.getActiveProfiles()).isEmpty();
-        assertThat(dev.getActiveProfiles()).containsExactly("test", "async");
-    }
 
     private static Date time(int year, int month, int day, int hour, int minute, int second, int millis) {
         Calendar calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"));

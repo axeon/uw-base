@@ -14,8 +14,10 @@ import uw.dao.vo.QueryParamResult;
 import uw.dao.vo.SqlExecuteStats;
 
 import java.io.Serializable;
+import java.lang.ref.SoftReference;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -27,6 +29,7 @@ import java.util.List;
  *   <li>生产环境异常只返回错误码，不向调用方泄漏 SQL 与参数；</li>
  *   <li>支持 {@code ResponseData} 的链式后处理（onSuccess/onError 等）。</li>
  * </ul>
+ * 生产环境异常只返回固定文案；后台程序需要失败原因时，在 dao 调用返回失败后取 {@link #getLatestErrors()}。
  * <b>新代码统一使用 DaoManager</b>；事务与批量更新等定义在 DaoFactory 上的 API，可通过
  * {@link #getDaoFactory()} 获取。</p>
  * <p>注意：{@link #getInstance()} 每次返回新实例，持有独立的事务/批量状态，勿作为共享单例跨线程使用。</p>
@@ -39,6 +42,16 @@ public class DaoManager {
      * logger.
      */
     private static final Logger logger = LoggerFactory.getLogger(DaoManager.class);
+
+    /**
+     * 当前线程上自上次取走以来报错的 dao 调用的原始异常（按发生顺序，最多 {@link #LATEST_ERRORS_MAX} 条）。
+     * 每个线程各一份、只在失败时写、取走即删，线程结束后随线程回收。
+     * 用软引用持有：没人取时内存紧张会被回收，不会一直占着内存；内存充足时一直在，调用方不会取空。
+     */
+    private static final ThreadLocal<SoftReference<List<Throwable>>> LATEST_ERRORS = new ThreadLocal<>();
+
+    /** {@link #LATEST_ERRORS} 最多留的条数：没人取时也不无限涨，满了丢最早的。 */
+    private static final int LATEST_ERRORS_MAX = 8;
 
     /**
      * DaoFactory实例.
@@ -1703,7 +1716,7 @@ public class DaoManager {
     }
 
     /**
-     * 封装错误ResponseData。
+     * 封装错误ResponseData：提示语按环境口径（堆栈只在 dev/debug/test）；失败的原始异常另留给 {@link #getLatestErrors()}。
      *
      * @param <T>
      * @return
@@ -1711,6 +1724,18 @@ public class DaoManager {
     private <T> ResponseData<T> responseError(T data, TransactionException e) {
         // 记录错误日志
         logger.error(e.getMessage(), e);
+        // 原始异常留给当前线程上事后要原因的调用方：按发生顺序累积，取走即清（软引用，没人取也不会一直占着内存）
+        // 只有走到这里的报错响应才记：warn（如影响 0 行）不经此处
+        SoftReference<List<Throwable>> reference = LATEST_ERRORS.get();
+        List<Throwable> errors = reference == null ? null : reference.get();
+        if (errors == null) {
+            errors = new ArrayList<>();
+            LATEST_ERRORS.set(new SoftReference<>(errors));
+        }
+        if (errors.size() >= LATEST_ERRORS_MAX) {
+            errors.remove(0);
+        }
+        errors.add(e.getCause() != null ? e.getCause() : e);
         // 堆栈会暴露类名、包结构与 SQL：只在 dev/debug/test 环境随提示语返回，其他环境只返回固定文案
         if (DaoPropertiesManager.isDevProfile()) {
             return ResponseData.error(data, DaoResponseCode.TRANSACTION_ERROR.getCode(),
@@ -1719,5 +1744,34 @@ public class DaoManager {
         return ResponseData.error(data, DaoResponseCode.TRANSACTION_ERROR);
     }
 
+    /**
+     * 取走当前线程上自上次取走以来报错的 dao 调用的原始异常（带堆栈）：驱动或连接池抛给 dao 的那个
+     * （{@link TransactionException} 的 cause；没有 cause 时是 dao 自己的异常，其 message 带连接池名、SQL 与参数）。
+     * 非 dev/debug/test 环境的提示语恒为固定文案，后台程序需要失败原因时（如写进业务记录）取它。
+     * <p>
+     * 只有报错（{@code ResponseData#isError()}）的 dao 调用才记，warn（如影响 0 行）不记；每个报错的响应都对应
+     * 刚记下的一条，所以失败后立即取、最后一条就是这次失败。连续多条 dao 调用也可以都执行完再统一取。
+     * <p>
+     * 注意三点：
+     * <ul>
+     *   <li>记在当前线程上：必须在执行 dao 调用的同一线程上取，另起的线程、线程池里提交的任务取不到；</li>
+     *   <li>线程池的线程会被复用：此前在这个线程上没人取的失败会一并取到，取走后这个线程才干净——
+     *       不要在取之前隔着别人的代码（回调、拦截器）也在这个线程上跑 dao；</li>
+     *   <li>最多留 {@link #LATEST_ERRORS_MAX} 条，满了丢最早的；软引用被内存回收后取到空列表。</li>
+     * </ul>
+     * 堆栈与 dao 自己异常的 message 会暴露类名、SQL 与参数，只用于记日志或按类型、错误码判断；
+     * 写进业务记录或对外响应的文本由调用方自己从异常里取（如 {@link SQLException} 的错误码与报错）。
+     *
+     * @return 原始异常列表，按发生顺序，可为空列表（不为 null）；是副本，改动不影响后续取
+     */
+    public static List<Throwable> getLatestErrors() {
+        SoftReference<List<Throwable>> reference = LATEST_ERRORS.get();
+        if (reference == null) {
+            return new ArrayList<>();
+        }
+        LATEST_ERRORS.remove();
+        List<Throwable> errors = reference.get();
+        return errors == null ? new ArrayList<>() : new ArrayList<>(errors);
+    }
 
 }

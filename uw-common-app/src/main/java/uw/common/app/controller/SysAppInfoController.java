@@ -19,27 +19,13 @@ import uw.common.response.ResponseData;
 public class SysAppInfoController {
 
     /**
-     * 应用版本信息装载器。
-     */
-    private final SysAppInfoHelper sysAppInfoHelper;
-
-    /**
-     * 构造函数。
-     *
-     * @param sysAppInfoHelper 应用版本信息装载器
-     */
-    public SysAppInfoController(SysAppInfoHelper sysAppInfoHelper) {
-        this.sysAppInfoHelper = sysAppInfoHelper;
-    }
-
-    /**
      * 查询应用版本信息。
      *
      * @return 应用版本信息
      */
     @GetMapping
     public ResponseData<SysAppInfo> info() {
-        return ResponseData.success(sysAppInfoHelper.getAppInfo());
+        return ResponseData.success(SysAppInfoHelper.getAppInfo());
     }
 
 }

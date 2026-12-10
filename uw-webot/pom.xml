@@ -7,7 +7,9 @@
     <artifactId>uw-webot</artifactId>
     <version>${uw-webot.version}</version>
     <name>uw-webot</name>
-    <description>Webot automation library based on Playwright</description>
+    <description>
+        登录态 UI 自动化框架：Playwright 会话与页签、代理、验证码、拟人操作。
+    </description>
 
     <parent>
         <groupId>pub.xili</groupId>
@@ -15,6 +17,10 @@
         <version>${revision}</version>
         <relativePath>../pom.xml</relativePath>
     </parent>
+
+    <properties>
+        <onnxruntime.version>1.32.0</onnxruntime.version>
+    </properties>
 
     <dependencies>
         <!-- IDE 配置补全/校验元数据（仅编译期注解处理器，不入运行时依赖） -->
@@ -31,20 +37,29 @@
         <!-- ============ 自研框架 uw-* ============ -->
         <dependency>
             <groupId>pub.xili</groupId>
-            <artifactId>uw-kv</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>pub.xili</groupId>
             <artifactId>uw-common</artifactId>
         </dependency>
         <dependency>
             <groupId>pub.xili</groupId>
             <artifactId>uw-httpclient</artifactId>
         </dependency>
-        <!-- ============ 第三方业务 SDK ============ -->
+        <!-- ============ 三方业务 SDK ============ -->
         <dependency>
             <groupId>com.microsoft.playwright</groupId>
             <artifactId>playwright</artifactId>
+            <exclusions>
+                <!-- slf4j-simple 与 Spring Boot 的 Logback 是两个绑定；日志走应用自身的 slf4j -->
+                <exclusion>
+                    <groupId>org.slf4j</groupId>
+                    <artifactId>slf4j-simple</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <!-- 本地验证码识别（ddddocr ONNX 模型推理） -->
+        <dependency>
+            <groupId>com.microsoft.onnxruntime</groupId>
+            <artifactId>onnxruntime</artifactId>
+            <version>${onnxruntime.version}</version>
         </dependency>
         <!-- ============ 测试依赖 ============ -->
         <dependency>

@@ -1133,6 +1133,29 @@ uw:
 
 ---
 
+### Q8：非 dev 环境怎么拿到 SQL 失败的原因？
+
+提示语的环境口径不变：非 dev/debug/test 环境的 `ResponseData.msg` 恒为固定文案“数据库操作执行失败！”。
+后台程序需要原因时（如写进业务记录），在 dao 调用返回失败后取 `DaoManager.getLatestErrors()`：当前线程上自上次取走以来各次失败的原始异常，dao 调用的写法不变。
+
+```java
+ResponseData<Integer> r = dao.execute(connName, sql);
+if (r.isError()) {
+    List<Throwable> errors = DaoManager.getLatestErrors();   // 紧跟失败的 dao 调用、在同一线程上取
+    Throwable err = errors.get(errors.size() - 1);            // 最后一条就是这次失败
+    log.error("执行失败", err);                                  // 完整堆栈进日志
+    String reason = err instanceof SQLException sql ? sql.getErrorCode() + ": " + sql.getMessage() : r.getMsg();
+    return ResponseData.errorMsg("clone备份执行失败：" + reason);
+}
+```
+
+- **取到的是什么**：驱动或连接池抛给 dao 的原始异常（带堆栈）。连接池建不起来时最外层是连接池自己的异常，驱动的报错在它的 cause 里，要沿异常链找 `SQLException`。
+- **什么时候记**：只有报错（`isError()`）的 dao 调用才记，warn（如影响 0 行）不记。失败后立即取，最后一条就是这次失败；连续多条 dao 调用也可以都执行完再统一取（不超过 8 条时一条不丢）。
+- **在哪取**：记在当前线程上，同一线程才取得到；另起的线程、线程池里提交的任务取不到。
+- **线程复用**：线程池的线程上，此前没人取的失败会一并取到，取走后这个线程才干净。取之前不要隔着别人的代码（回调、拦截器）也在这个线程上跑 dao。
+- **安全**：堆栈，以及 dao 自己异常的 message（带连接池名、SQL 与参数）只用于记日志或按类型、错误码判断，不要写进对外响应。写进业务记录的文本自己从异常里取（错误码、报错）；驱动报错原文可能带库账号名、主机、表名和它引用的一小段 SQL。
+- **内存**：只在失败路径上占内存，成功路径零开销；每线程最多留 8 条（软引用持有，内存紧张时会被回收，此时取到空列表）。
+
 ## 许可证
 
 [Apache License 2.0](../LICENSE)

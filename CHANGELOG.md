@@ -1,15 +1,20 @@
-# 2026.1200.0003 版本升级说明
+# 2026.1200.0005 版本升级说明
 
-uw-common-app 1.1.123（应用版本信息）、uw-webot 1.0.24（浏览器池并发借页超限修复）+ 根 pom 收拢 `git-commit-id-maven-plugin` 配置。
+uw-common-app 1.1.123（应用版本信息）、uw-dao 5.3.82（`getLatestErrors`）、uw-webot 1.0.25（整体重写：取消浏览器进程池，改为会话模型）+ 根 pom 收拢 `git-commit-id-maven-plugin` 配置。
+
+## uw-dao（5.3.82）
+1. 新增 `DaoManager.getLatestErrors()`：取走当前线程上自上次取走以来报错的 dao 调用的原始异常（带堆栈）。非 dev/debug/test 环境的 `ResponseData` 仍只返回固定文案，后台程序需要失败原因时紧跟失败的 dao 调用、在同一线程上取。详见 `uw-dao/README.md` 的 Q8。
 
 ## uw-common-app（1.1.123）
 1. 新增应用版本信息：启动时读取构建产物 `git.properties`，输出一行启动日志（`SysAppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`），并提供 `GET /sys/info` 接口（`ResponseData<SysAppInfo>`），匿名接口，不需要登录。数据由 `SysAppInfoHelper`（Bean）持有，其他模块注入后调用 `getAppInfo()` 取用。
 2. `SysAppInfo.activeProfiles` 为生效的 profile 列表。
 3. 新增配置项 `uw.common.app.enableAppInfo`（默认 `true`）。
 
-## uw-webot（1.0.24）
-1. 修复浏览器池并发借页超限：标签页名额在挑选实例时原子占用，标签页关闭或创建失败时归还。此前容量按已登记的标签页数判断，并发借页时同一个浏览器被超额选中，多出的请求抛 `IllegalStateException: Maximum number of tabs reached`，且不会落到第二个浏览器。
-2. `BrowserInstance.getActiveTabCount()` 与组统计里的 `activeTabs` 含正在初始化的标签页。
+## uw-webot（1.0.25）
+1. 整体重写，API 不兼容：取消浏览器进程池。Playwright 驱动同一时刻只能被一个线程使用，原实现的每个浏览器实例其实是串行单位，池只剩记账和连坐（一个页签超时，同一浏览器上的其他页签一起失效）。改为会话模型：一个 `WebotSession` 独占一个线程、一个驱动进程、一个浏览器进程，`WebotManager` 只管并发名额、空闲回收和代理池。
+2. 新增：`run` / `exec` 提交代码块、登录态导入导出、会话内换代理、按账号确定生成的设备档案、验证码求解链（本地 ddddocr、Capsolver、2Captcha）、拟人操作与条件等待、短信码来源、人工介入、`step` / `commit` 与证据存储。
+3. Playwright 1.61.0 升到 1.65.2，根 pom 的 `playwright` 版本随之更新。
+4. 没有发布过的 1.0.24（浏览器池并发借页超限修复）随池一起删除。详见 `uw-webot/CHANGELOG.md`。
 
 ## 根 pom
 1. `git-commit-id-maven-plugin` 的配置收进 `pluginManagement`：`verbose=false`、`failOnNoGitDirectory=false`、`offline=true`、`abbrevLength=16`。下游 pom 仍需声明该插件（execution 由 `spring-boot-starter-parent` 绑定），声明后自动得到以上配置。

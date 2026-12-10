@@ -21,7 +21,7 @@ import java.util.Properties;
  * <p>
  * 创建时读取 classpath 上的 {@value #GIT_PROPERTIES}（git-commit-id-maven-plugin 在构建时生成），
  * 组装成 {@link SysAppInfo} 并输出一行启动日志，之后经 {@link #getAppInfo()} 取用。
- * 由 uw-common-app 注册为 Bean，其他模块直接注入。未经 Maven 打包直接运行（IDE、单测）时文件不存在，对应字段为空值。
+ * 由 uw-common-app 注册为 Bean（只为创建时读一次并打日志），业务里直接调静态方法 {@link #getAppInfo()}，不用注入。未经 Maven 打包直接运行（IDE、单测）时文件不存在，对应字段为空值。
  * </p>
  */
 public class SysAppInfoHelper {
@@ -39,7 +39,7 @@ public class SysAppInfoHelper {
     /**
      * 应用版本信息。
      */
-    private final SysAppInfo appInfo;
+    private static final SysAppInfo appInfo = new SysAppInfo();
 
     /**
      * 构造函数：读取 git.properties 并输出启动日志。
@@ -56,7 +56,14 @@ public class SysAppInfoHelper {
                 throw new IllegalStateException("failed to load " + GIT_PROPERTIES, e);
             }
         }
-        this.appInfo = of(properties, environment);
+        appInfo.setAppName(environment.getProperty("spring.application.name"));
+        appInfo.setAppVersion(properties.getProperty("git.build.version"));
+        appInfo.setGitCommit(properties.getProperty("git.commit.id"));
+        appInfo.setGitBranch(properties.getProperty("git.branch"));
+        appInfo.setActiveProfiles(List.of(environment.getActiveProfiles()));
+        appInfo.setCommitTime(parseTime(properties.getProperty("git.commit.time")));
+        appInfo.setBuildTime(parseTime(properties.getProperty("git.build.time")));
+        appInfo.setStartTime(new Date());
         logger.info("SysAppInfo: name={} version={} commit={} branch={} buildTime={} commitTime={} startTime={}",
                 appInfo.getAppName(), appInfo.getAppVersion(), appInfo.getGitCommit(), appInfo.getGitBranch(),
                 DateTools.dateToString(appInfo.getBuildTime(), DateTools.DATE_MILLIS_ISO),
@@ -69,28 +76,8 @@ public class SysAppInfoHelper {
      *
      * @return 应用版本信息
      */
-    public SysAppInfo getAppInfo() {
+    public static SysAppInfo getAppInfo() {
         return appInfo;
-    }
-
-    /**
-     * 由已读取的属性组装应用版本信息。
-     *
-     * @param properties  属性集合（git.*）
-     * @param environment Spring 环境，从中取 spring.application.name 作为应用名称
-     * @return 应用版本信息
-     */
-    static SysAppInfo of(Properties properties, Environment environment) {
-        SysAppInfo info = new SysAppInfo();
-        info.setAppName(environment.getProperty("spring.application.name"));
-        info.setAppVersion(properties.getProperty("git.build.version"));
-        info.setGitCommit(properties.getProperty("git.commit.id"));
-        info.setGitBranch(properties.getProperty("git.branch"));
-        info.setActiveProfiles(List.of(environment.getActiveProfiles()));
-        info.setCommitTime(parseTime(properties.getProperty("git.commit.time")));
-        info.setBuildTime(parseTime(properties.getProperty("git.build.time")));
-        info.setStartTime(new Date());
-        return info;
     }
 
     /**

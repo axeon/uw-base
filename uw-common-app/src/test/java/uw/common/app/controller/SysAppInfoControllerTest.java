@@ -39,7 +39,7 @@ class SysAppInfoControllerTest {
     void info_returnsLoaderData() {
         SysAppInfoHelper loader = new SysAppInfoHelper(new MockEnvironment().withProperty("spring.application.name", "demo-center"));
 
-        ResponseData<?> response = new SysAppInfoController(loader).info();
+        ResponseData<?> response = new SysAppInfoController().info();
 
         assertThat(response.isSuccess()).isTrue();
         assertThat(response.getData()).isSameAs(loader.getAppInfo());

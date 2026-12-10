@@ -1,14 +1,5 @@
 package uw.common.app.conf;
 
-import tools.jackson.core.JsonGenerator;
-import tools.jackson.core.JsonParser;
-import tools.jackson.databind.DeserializationContext;
-import tools.jackson.databind.DeserializationFeature;
-import tools.jackson.databind.SerializationContext;
-import tools.jackson.databind.ValueDeserializer;
-import tools.jackson.databind.ValueSerializer;
-import tools.jackson.databind.cfg.DateTimeFeature;
-import tools.jackson.databind.module.SimpleModule;
 import com.github.benmanes.caffeine.cache.CacheLoader;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.LoadingCache;
@@ -21,9 +12,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.AutoConfigureAfter;
 import org.springframework.boot.autoconfigure.AutoConfigureBefore;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.boot.webmvc.autoconfigure.WebMvcAutoConfiguration;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
@@ -35,10 +26,19 @@ import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.SerializationContext;
+import tools.jackson.databind.ValueDeserializer;
+import tools.jackson.databind.ValueSerializer;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.module.SimpleModule;
 import uw.auth.service.conf.UwAuthServiceAutoConfiguration;
 import uw.auth.service.log.AuthCriticalLogStorage;
-import uw.common.app.helper.SysAppInfoHelper;
 import uw.common.app.controller.SysAppInfoController;
+import uw.common.app.helper.SysAppInfoHelper;
 import uw.common.app.service.SysCritLogStorageService;
 import uw.common.constant.CommonConstants;
 import uw.common.util.DateTools;
@@ -192,7 +192,7 @@ public class UwCommonAppAutoConfiguration implements WebMvcConfigurer {
      * 应用版本信息装载器 Bean。
      * <p>
      * 创建时读取一次构建产物 git.properties 并输出启动日志（{@code SysAppInfo: …}），
-     * 其他模块注入 {@link SysAppInfoHelper} 后调用 {@link SysAppInfoHelper#getAppInfo()} 取用。
+     * 业务里直接调静态方法 {@link SysAppInfoHelper#getAppInfo()} 取用，不用注入。
      * </p>
      *
      * @param environment Spring 环境，从中取 spring.application.name 作为应用名称
@@ -207,13 +207,12 @@ public class UwCommonAppAutoConfiguration implements WebMvcConfigurer {
     /**
      * 应用版本信息接口 Bean。
      *
-     * @param sysAppInfoHelper 应用版本信息装载器
      * @return 应用版本信息控制器
      */
     @Bean
     @ConditionalOnProperty(prefix = "uw.common.app", name = "enableAppInfo", havingValue = "true", matchIfMissing = true)
-    public SysAppInfoController sysAppInfoController(SysAppInfoHelper sysAppInfoHelper) {
-        return new SysAppInfoController(sysAppInfoHelper);
+    public SysAppInfoController sysAppInfoController() {
+        return new SysAppInfoController();
     }
 
     /**

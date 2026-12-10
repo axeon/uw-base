@@ -2,6 +2,10 @@
 
 > 通用应用自动配置（Swagger/LB 缓存禁用/优雅停机等）。历史版本变更见 git 历史；自下一版本起在此登记。
 
+## 1.1.124
+
+- `GET /sys/info` 直接返回 `SysAppInfo`，不再包成 `ResponseData`：控制器加 `@ResponseAdviceIgnore`，跳过全局响应包裹。给运维和前端直接读的版本信息，不需要外层的成功标记。
+
 ## 1.1.123
 
 - 新增应用版本信息：启动时读取构建产物 `git.properties`，输出一行启动日志（`SysAppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`），并提供 `GET /sys/info` 接口（`ResponseData<SysAppInfo>`），匿名接口，不需要登录。

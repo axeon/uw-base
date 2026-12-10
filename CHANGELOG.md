@@ -1,12 +1,12 @@
-# 2026.1200.0006 版本升级说明
+# 2026.1200.0007 版本升级说明
 
-uw-common-app 1.1.123（应用版本信息）、uw-dao 5.3.82（`getLatestErrors`）、uw-webot 1.0.25（整体重写：取消浏览器进程池，改为会话模型）+ 根 pom 收拢 `git-commit-id-maven-plugin` 配置。
+uw-common-app 1.1.124（应用版本信息：`/sys/info` 直接返回 `SysAppInfo`）、uw-dao 5.3.82（`getLatestErrors`）、uw-webot 1.0.25（整体重写：取消浏览器进程池，改为会话模型）+ 根 pom 收拢 `git-commit-id-maven-plugin` 配置。
 
 ## uw-dao（5.3.82）
 1. 新增 `DaoManager.getLatestErrors()`：取走当前线程上自上次取走以来报错的 dao 调用的原始异常（带堆栈）。非 dev/debug/test 环境的 `ResponseData` 仍只返回固定文案，后台程序需要失败原因时紧跟失败的 dao 调用、在同一线程上取。详见 `uw-dao/README.md` 的 Q8。
 
-## uw-common-app（1.1.123）
-1. 新增应用版本信息：启动时读取构建产物 `git.properties`，输出一行启动日志（`SysAppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`），并提供 `GET /sys/info` 接口（`ResponseData<SysAppInfo>`），匿名接口，不需要登录。数据由 `SysAppInfoHelper`（Bean）持有，其他模块注入后调用 `getAppInfo()` 取用。
+## uw-common-app（1.1.124）
+1. 新增应用版本信息：启动时读取构建产物 `git.properties`，输出一行启动日志（`SysAppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`），并提供 `GET /sys/info` 接口（直接返回 `SysAppInfo`，不包 `ResponseData`），匿名接口，不需要登录。业务里直接调静态方法 `SysAppInfoHelper.getAppInfo()` 取用，不用注入。
 2. `SysAppInfo.activeProfiles` 为生效的 profile 列表。
 3. 新增配置项 `uw.common.app.enableAppInfo`（默认 `true`）。
 

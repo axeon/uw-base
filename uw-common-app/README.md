@@ -132,7 +132,7 @@ public static void main(String[] args) {
 启用后（`uw.common.app.enableAppInfo=true`，默认）有两种输出：
 
 - **启动日志**：输出一行 `SysAppInfo: name=… version=… commit=… branch=… buildTime=… commitTime=… startTime=…`，用于核对运行中的进程对应哪次提交。
-- **接口**：`GET /sys/info`，返回同一份数据（`ResponseData<SysAppInfo>`），匿名接口，不需要登录。
+- **接口**：`GET /sys/info`，返回同一份数据，直接是 `SysAppInfo` 的 JSON（不包 `ResponseData`，控制器加了 `@ResponseAdviceIgnore`），匿名接口，不需要登录。
 
 ```json
 {

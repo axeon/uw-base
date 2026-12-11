@@ -1,3 +1,11 @@
+# 2026.1200.0009 版本升级说明
+
+uw-dao 5.3.83（随机池补池脚本改分批 SADD）。
+
+## uw-dao（5.3.83）
+1. `FusionSequenceFactory.getRandomSequenceIdFromPool` 的补池脚本由逐个 `SADD`（10000 次调用）改为每批 5000 个成员的批量 `SADD`。脚本在 Redis 主线程内执行，旧写法每次补池阻塞 Redis 20ms 以上并进慢日志（dev 实测 22~26ms），改后约 5ms。发号语义不变（先判容量、再追加、再 pop，原子性不变）。
+2. 修复 `FusionSequenceFactoryTest` 的 Redis 清理不生效：清理用的 `StringRedisTemplate` 改为连 `uw.dao.redis` 同一个库。此前它走自动配置、连 `localhost:6379`，异常被吞掉，每跑一次在 dev 库残留 4 个 `TEST_FUS_*` 键。
+
 # 2026.1200.0008 版本升级说明
 
 uw-common-app 1.1.125（随根 pom 升版，代码与 1.1.124 相同）、uw-dao 5.3.82（`getLatestErrors`）、uw-webot 1.0.25（整体重写：取消浏览器进程池，改为会话模型）+ 根 pom 收拢 `git-commit-id-maven-plugin` 配置。

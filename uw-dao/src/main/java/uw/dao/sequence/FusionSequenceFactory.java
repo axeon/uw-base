@@ -92,6 +92,10 @@ public class FusionSequenceFactory {
      * 由于新段 [base, base+POOL_SIZE-1] 来自 DB 唯一真值源（与 Dao/Fusion 互不重叠），
      * 追加进 SET 后与已有元素天然去重，SPOP 返回值全局唯一。</p>
      *
+     * <p>SADD 按每批 5000 个成员批量追加（批次须小于 Lua {@code unpack} 的 8000 个返回值上限），
+     * 不逐个调用：脚本在 Redis 主线程内执行，逐个 SADD 10000 次会阻塞 Redis 20ms 以上并进慢日志，
+     * 批量后约 5ms。</p>
+     *
      * <p>返回 poppedId：取出的 ID（Redis SPOP 在池空时返回 false，调用方据此重试）。</p>
      */
     private static final DefaultRedisScript<Long> REFILL_AND_POP_SCRIPT = new DefaultRedisScript<>(
@@ -99,7 +103,11 @@ public class FusionSequenceFactory {
                     + "local size=tonumber(ARGV[2]) "
                     + "local poolMin=tonumber(ARGV[3]) "
                     + "if redis.call('scard',KEYS[1])<=poolMin then "
-                    + "  for i=0,size-1 do redis.call('sadd',KEYS[1],base+i) end "
+                    + "  for s=0,size-1,5000 do "
+                    + "    local ids={} "
+                    + "    for i=s,math.min(s+5000,size)-1 do ids[#ids+1]=base+i end "
+                    + "    redis.call('sadd',KEYS[1],unpack(ids)) "
+                    + "  end "
                     + "end "
                     + "local id=redis.call('spop',KEYS[1]) "
                     + "if id==false or id==nil then return 0 else return id end",
@@ -446,7 +454,7 @@ public class FusionSequenceFactory {
                 try {
                     // 从 DB 申请一段（与 Dao/Fusion 共享 DB 行乐观锁，段互不重叠）
                     long base = DaoSequenceFactory.allocateSequenceRange(seqName, POOL_SIZE);
-                    // 原子补池+pop：判空→SADD追加新段→SPOP，Redis 单线程执行，绝不重复
+                    // 原子补池+pop：判容量→分批 SADD 追加新段→SPOP，Redis 单线程执行，绝不重复
                     Long id = REDIS_TEMPLATE.execute(REFILL_AND_POP_SCRIPT,
                             Collections.singletonList(redisKey),
                             String.valueOf(base), String.valueOf(POOL_SIZE), String.valueOf(POOL_MIN));

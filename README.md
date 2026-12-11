@@ -346,7 +346,7 @@ MyDB服务客户端，用于访问MyDB数据服务。
 <parent>
   <groupId>pub.xili</groupId>
   <artifactId>uw-base</artifactId>
-  <version>2026.1200.0008</version>
+  <version>2026.1200.0009</version>
   <relativePath/>
 </parent>
 

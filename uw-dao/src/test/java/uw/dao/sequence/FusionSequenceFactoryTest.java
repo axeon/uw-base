@@ -11,7 +11,9 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import uw.dao.DaoFactory;
 import uw.dao.SeqTestApplication;
+import uw.dao.conf.UwDaoProperties;
 import uw.dao.util.DaoPropertiesManager;
+import uw.common.util.RedisConnectionFactoryBuilder;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
@@ -51,12 +53,23 @@ class FusionSequenceFactoryTest {
         return SEQ_PREFIX + tag + "_" + System.nanoTime();
     }
 
-    @Autowired
+    /**
+     * 清理用的 Redis 句柄：连 uw.dao.redis 同一个库（发号器写的就是这个库）。
+     * 不能注入自动配置的 StringRedisTemplate——测试配置里没有 spring.data.redis，它会连 localhost:6379，
+     * 清理失败被吞掉后测试键会残留在 dev 库里。
+     */
     private StringRedisTemplate stringRedisTemplate;
+
+    @Autowired
+    private UwDaoProperties daoProperties;
 
     @BeforeEach
     @AfterEach
     void cleanup() {
+        if (stringRedisTemplate == null) {
+            stringRedisTemplate = new StringRedisTemplate(
+                    RedisConnectionFactoryBuilder.build(daoProperties.getRedis(), null));
+        }
         // 清理 DB 测试 seq 行
         try {
             String rootConn = DaoPropertiesManager.getRouteMapping("sys_seq", "write");

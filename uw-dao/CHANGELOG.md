@@ -2,6 +2,14 @@
 
 > 数据访问层（DAO 语义/统计写盘/分表任务）。历史版本变更见 git 历史；自下一版本起在此登记。
 
+## 5.3.83（2026-12-11）
+
+- `FusionSequenceFactory.getRandomSequenceIdFromPool` 的补池脚本由逐个 `SADD`（10000 次调用）改为每批 5000 个成员的批量 `SADD`
+  （批次须小于 Lua `unpack` 的 8000 个返回值上限）。脚本在 Redis 主线程内执行，旧写法每次补池阻塞 Redis 20ms 以上并进慢日志
+  （dev 实测 22~26ms），改后约 5ms。发号语义不变。
+- 修复 `FusionSequenceFactoryTest` 的 Redis 清理不生效：清理句柄改为连 `uw.dao.redis` 同一个库。此前走自动配置的
+  `StringRedisTemplate`（连 localhost:6379），异常被吞掉，每跑一次在 dev 库残留 4 个 `TEST_FUS_*` 键。
+
 ## 5.3.82（2026-12-10）
 
 - 新增 `DaoManager.getLatestErrors()`：取走当前线程上自上次取走以来报错的 dao 调用的原始异常（驱动或连接池抛出的，带堆栈），

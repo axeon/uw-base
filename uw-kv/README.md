@@ -1,6 +1,6 @@
-[TOC]
+# uw-kv
 
-# 项目说明
+[TOC]
 
 uw-kv（原 uw-cache 更名）是基于 caffeine 和 redis 的**跨实例协调层**：uw 框架的缓存、计数、锁、限流、选举、发号能力统一构建在 KV 之上，与业务 Redis（`spring.data.redis`）隔离（`uw.kv.redis.*` 独立配置）。本地（单机）限速器在 uw-common（`uw.common.util.FixedWindowRateLimiter`），与全局限速器两形态窗口边界语义一致（墙钟网格对齐）。
 

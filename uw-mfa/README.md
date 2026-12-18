@@ -1,6 +1,6 @@
-[TOC]
+# uw-mfa
 
-# 项目说明
+[TOC]
 
 **uw-mfa**（Multi-Factor Authentication）是一个融合 **IP 限制 / Captcha / 设备验证码 / TOTP** 的多重认证基础库，对外通过 `MfaFusionHelper` 统一入口提供静态 API。
 

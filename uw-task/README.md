@@ -6,7 +6,7 @@
 
 uw-task 是一个分布式任务框架，基于 Spring Boot + RabbitMQ + Redis 实现，可快速构建分布式任务体系，支持定时任务（TaskCroner）与队列任务（TaskRunner，含延时语义），并提供任务运维监控、动态配置与多规则报警。
 
-**双协议版（5.2.0 重写，现行 5.3.3）**：AMQP 0-9-1 / 1.0（默认 091，仅对端不提供 091 时走 1.0）、队列形态 classic/quorum 可选、RabbitMQ 4.4+ 原生延迟消息、私有 Redis 连接（详见文末「双协议与队列形态」章）。
+**双协议版（5.2.0 重写，现行 5.3.5）**：AMQP 0-9-1 / 1.0（默认 091，仅对端不提供 091 时走 1.0）、队列形态 classic/quorum 可选、RabbitMQ 4.4+ 原生延迟消息、私有 Redis 连接（详见文末「双协议与队列形态」章）。
 
 配合服务端 [uw-task-center](../../uw-task-center) 使用：任务执行主机向 task-center 注册、上报状态、拉取动态配置；task-center 负责配置管理、统计汇总与报警分发。
 

@@ -1,3 +1,17 @@
+# 2026.1200.0010 版本升级说明
+
+uw-common-app 1.1.126（`IdStateQueryParam` 新增 `stateGt`/`stateLt`）、uw-task 5.3.5（测试期依赖版本交给 BOM）+ 根 pom 升级 Spring Boot 4.2.1 / Spring Cloud 2026.0.1。
+
+## 根 pom
+1. Spring Boot 4.2.0 升到 4.2.1，Spring Cloud 2026.0.0 升到 2026.0.1（后者声明的配套 Boot 版本即 4.2.1）。两者都是补丁版本，导入的 BOM 清单不变，随之变动的有三方版本：Spring Framework 7.1.1、Spring Security 7.2.1、Spring Data 2026.1.1、Spring AMQP 4.2.1、Jackson 3.1.9 / 2.21.9、Netty 4.2.22、Tomcat 11.0.30、Logback 1.6.8、Micrometer 1.18.1、Elasticsearch 客户端 9.5.7。
+2. 下游项目把 parent 指到 `2026.1200.0010` 即继承上述版本，自身的 `spring-cloud.version` 等属性不用改。
+
+## uw-common-app（1.1.126）
+1. `IdStateQueryParam` 新增 `stateGt`（`state>?`）与 `stateLt`（`state<?`）两个开区间状态过滤字段，含 getter/setter 与同名链式方法；原有 `stateGte`/`stateLte` 的注释去掉写死的状态值含义。
+
+## uw-task（5.3.5）
+1. 测试期依赖 `spring-amqp-client`（`AmqpClientLibraryBench` 专用）不再写死版本，随 `spring-amqp-bom`（Spring Boot BOM 导入）走，与 `spring-amqp` 核心保持同版本。运行时依赖与代码无变化。
+
 # 2026.1200.0009 版本升级说明
 
 uw-dao 5.3.83（随机池补池脚本改分批 SADD）。

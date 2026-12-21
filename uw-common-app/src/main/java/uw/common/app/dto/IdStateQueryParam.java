@@ -10,7 +10,7 @@ import java.util.Map;
 /**
  * 基于 ID 与状态的查询参数。
  * <p>
- * 在 {@link IdQueryParam} 基础上增加 state/states/stateGte/stateLte 状态过滤字段，
+ * 在 {@link IdQueryParam} 基础上增加 state/states/stateGte/stateLte/stateGt/stateLt 状态过滤字段，
  * 不带鉴权信息，适用于无租户隔离、需状态过滤的通用查询。
  * </p>
  */
@@ -46,18 +46,32 @@ public class IdStateQueryParam extends QueryParam<IdStateQueryParam> {
     private Integer[] states;
 
     /**
-     * 大于等于状态值: -1: 删除 0: 冻结 1: 正常。
+     * 大于等于状态值。
      */
     @QueryMeta(expr = "state>=?")
-    @Schema(title = "大于等于状态值: -1: 删除 0: 冻结 1: 正常", description = "大于等于状态值: -1: 删除 0: 冻结 1: 正常")
+    @Schema(title = "大于等于状态值", description = "大于等于状态值")
     private Integer stateGte;
 
     /**
-     * 小于等于状态值: -1: 删除 0: 冻结 1: 正常。
+     * 小于等于状态值。
      */
     @QueryMeta(expr = "state<=?")
-    @Schema(title = "小于等于状态值: -1: 删除 0: 冻结 1: 正常", description = "小于等于状态值: -1: 删除 0: 冻结 1: 正常")
+    @Schema(title = "小于等于状态值", description = "小于等于状态值")
     private Integer stateLte;
+
+    /**
+     * 大于状态值。
+     */
+    @QueryMeta(expr = "state>?")
+    @Schema(title = "大于状态值", description = "大于状态值")
+    private Integer stateGt;
+
+    /**
+     * 小于状态值。
+     */
+    @QueryMeta(expr = "state<?")
+    @Schema(title = "小于状态值", description = "小于状态值")
+    private Integer stateLt;
 
     /**
      * 构造器。
@@ -228,21 +242,21 @@ public class IdStateQueryParam extends QueryParam<IdStateQueryParam> {
     }
 
     /**
-     * 获取大于等于-1: 删除; 0: 冻结; 1: 启用。
+     * 获取大于等于。
      */
     public Integer getStateGte() {
         return this.stateGte;
     }
 
     /**
-     * 设置大于等于-1: 删除; 0: 冻结; 1: 启用。
+     * 设置大于等于。
      */
     public void setStateGte(Integer stateGte) {
         this.stateGte = stateGte;
     }
 
     /**
-     * 设置大于等于-1: 删除; 0: 冻结; 1: 启用链式调用。
+     * 设置大于等于。
      */
     public IdStateQueryParam stateGte(Integer stateGte) {
         setStateGte(stateGte);
@@ -250,24 +264,69 @@ public class IdStateQueryParam extends QueryParam<IdStateQueryParam> {
     }
 
     /**
-     * 获取小于等于-1: 删除; 0: 冻结; 1: 启用。
+     * 获取小于等于。
      */
     public Integer getStateLte() {
         return this.stateLte;
     }
 
     /**
-     * 获取小于等于-1: 删除; 0: 冻结; 1: 启用。
+     * 设置小于等于。
      */
     public void setStateLte(Integer stateLte) {
         this.stateLte = stateLte;
     }
 
     /**
-     * 获取小于等于-1: 删除; 0: 冻结; 1: 启用链式调用。
+     * 设置小于等于。
      */
     public IdStateQueryParam stateLte(Integer stateLte) {
         setStateLte(stateLte);
         return this;
     }
+
+    /**
+     * 获取大于。
+     */
+    public Integer getStateGt() {
+        return this.stateGt;
+    }
+
+    /**
+     * 设置大于。
+     */
+    public void setStateGt(Integer stateGt) {
+        this.stateGt = stateGt;
+    }
+
+    /**
+     * 设置大于。
+     */
+    public IdStateQueryParam stateGt(Integer stateGt) {
+        setStateGt(stateGt);
+        return this;
+    }
+
+    /**
+     * 获取小于。
+     */
+    public Integer getStateLt() {
+        return this.stateLt;
+    }
+
+    /**
+     * 设置小于。
+     */
+    public void setStateLt(Integer stateLt) {
+        this.stateLt = stateLt;
+    }
+
+    /**
+     * 设置小于。
+     */
+    public IdStateQueryParam stateLt(Integer stateLt) {
+        setStateLt(stateLt);
+        return this;
+    }
+
 }

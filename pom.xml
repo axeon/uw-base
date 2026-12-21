@@ -12,18 +12,18 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.2.0</version>
+        <version>4.2.1</version>
     </parent>
 
     <properties>
-        <revision>2026.1200.0009</revision>
+        <revision>2026.1200.0010</revision>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <java.version>25</java.version>
         <!-- 单模块测试 JVM 的总时长上限（秒）：连 dev 中间件的测试拿不到连接时会反复等超时而不报错，超过上限即判失败。
              模块测试确实需要更久时用 -Duw.surefire.timeout=0 关闭或调大。 -->
         <uw.surefire.timeout>600</uw.surefire.timeout>
-        <spring-cloud.version>2026.0.0</spring-cloud.version>
+        <spring-cloud.version>2026.0.1</spring-cloud.version>
         <okhttp.version>5.5.1</okhttp.version>
         <swagger.version>2.2.55</swagger.version>
         <uw-ai.version>1.1.57</uw-ai.version>
@@ -31,7 +31,7 @@
         <uw-auth-service.version>6.2.92</uw-auth-service.version>
         <uw-kv.version>1.5.3</uw-kv.version>
         <uw-common.version>1.1.127</uw-common.version>
-        <uw-common-app.version>1.1.125</uw-common-app.version>
+        <uw-common-app.version>1.1.126</uw-common-app.version>
         <uw-dao.version>5.3.83</uw-dao.version>
         <uw-gateway-client.version>1.1.22</uw-gateway-client.version>
         <uw-httpclient.version>2.3.18</uw-httpclient.version>
@@ -42,7 +42,7 @@
         <uw-nacos-client.version>1.0.12</uw-nacos-client.version>
         <uw-notify-client.version>1.1.52</uw-notify-client.version>
         <uw-oauth2-client.version>1.1.52</uw-oauth2-client.version>
-        <uw-task.version>5.3.3</uw-task.version>
+        <uw-task.version>5.3.5</uw-task.version>
         <uw-tinyurl-client.version>1.1.52</uw-tinyurl-client.version>
         <uw-webot.version>1.0.25</uw-webot.version>
     </properties>

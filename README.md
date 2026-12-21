@@ -20,8 +20,8 @@
 
 ## 项目概述
 
-**UW-Base** 是一套基于Spring Boot 3.x和Spring Cloud
-2025.x构建的企业级多子模块基础类库集合。该项目旨在为微服务架构提供完整、稳定、高性能的基础设施支持，涵盖了从数据访问、缓存管理、认证授权到任务调度、日志收集等全方位的功能模块。
+**UW-Base** 是一套基于Spring Boot 4.2和Spring Cloud
+2026.0构建的企业级多子模块基础类库集合。该项目旨在为微服务架构提供完整、稳定、高性能的基础设施支持，涵盖了从数据访问、缓存管理、认证授权到任务调度、日志收集等全方位的功能模块。
 
 本项目采用模块化设计，各子模块既可独立使用，也可协同工作，为构建大规模分布式系统提供坚实的基础支撑。
 
@@ -71,7 +71,7 @@ UW-Base 提供了以下核心能力：
     - `IpMatchUtils`：IP匹配工具，支持CIDR格式
     - `ByteArrayUtils`：字节数组操作工具
 
-- **技术栈**：Java 21, Jackson
+- **技术栈**：Java 25, Jackson
 - **使用场景**：所有需要统一响应格式和基础工具的项目
 
 #### [uw-common-app](uw-common-app/README.md)
@@ -108,7 +108,7 @@ UW-Base 提供了以下核心能力：
     - 批量更新与事务支持
     - QueryParam注解自动生成查询SQL
 
-- **技术栈**：Java 21, JDBC, Kryo
+- **技术栈**：Java 25, JDBC, Kryo
 - **使用场景**：需要高性能数据访问、分库分表、复杂SQL查询的业务系统
 
 ---
@@ -288,7 +288,7 @@ Logback的Elasticsearch Appender，直接将日志发送到ES。
     - 账号绑定与解绑
     - 与现有Token系统无缝对接
 
-- **技术栈**：Java 21, uw-httpclient
+- **技术栈**：Java 25, uw-httpclient
 - **使用场景**：C端用户登录、第三方账号集成
 
 ---
@@ -317,13 +317,12 @@ MyDB服务客户端，用于访问MyDB数据服务。
 
 ### 基础环境
 
-| 组件                   | 版本要求       | 说明               |
-|----------------------|------------|------------------|
-| JDK                  | 21+        | 必须使用Java 21或更高版本 |
-| Maven                | 3.8+       | 项目构建工具           |
-| Spring Boot          | 3.5.6      | 基础框架版本           |
-| Spring Cloud         | 2025.0.0   | 微服务框架版本          |
-| Spring Cloud Alibaba | 2023.0.1.2 | 阿里云微服务组件         |
+| 组件           | 版本要求   | 说明      |
+|--------------|---------|---------|
+| JDK          | 25      | 编译与运行版本 |
+| Maven        | 3.8+    | 项目构建工具  |
+| Spring Boot  | 4.2.1   | 基础框架版本  |
+| Spring Cloud | 2026.0.1 | 微服务框架版本 |
 
 ### 可选依赖
 
@@ -346,7 +345,7 @@ MyDB服务客户端，用于访问MyDB数据服务。
 <parent>
   <groupId>pub.xili</groupId>
   <artifactId>uw-base</artifactId>
-  <version>2026.1200.0009</version>
+  <version>2026.1200.0010</version>
   <relativePath/>
 </parent>
 

@@ -26,21 +26,15 @@ import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.i18n.LocaleChangeInterceptor;
-import tools.jackson.core.JsonGenerator;
-import tools.jackson.core.JsonParser;
-import tools.jackson.databind.DeserializationContext;
 import tools.jackson.databind.DeserializationFeature;
-import tools.jackson.databind.SerializationContext;
-import tools.jackson.databind.ValueDeserializer;
-import tools.jackson.databind.ValueSerializer;
-import tools.jackson.databind.cfg.DateTimeFeature;
-import tools.jackson.databind.module.SimpleModule;
 import uw.auth.service.conf.UwAuthServiceAutoConfiguration;
 import uw.auth.service.log.AuthCriticalLogStorage;
 import uw.common.app.controller.SysAppInfoController;
 import uw.common.app.helper.SysAppInfoHelper;
 import uw.common.app.service.SysCritLogStorageService;
 import uw.common.constant.CommonConstants;
+import uw.common.jackson.DateJacksonModule;
+import uw.common.jackson.MaskJacksonModule;
 import uw.common.util.DateTools;
 
 import java.util.Date;
@@ -69,7 +63,8 @@ public class UwCommonAppAutoConfiguration implements WebMvcConfigurer {
     /**
      * Date 输出格式开关（作用于 @ResponseBody 全链路的 Spring Boot JsonMapper）。
      * <p>{@code true}（默认）= ISO 字符串 {@code yyyy-MM-dd'T'HH:mm:ss.SSSZZ}，与 uw-common 的 JsonUtils 一致；
-     * {@code false} = Jackson3 默认的毫秒时间戳（long）。
+     * {@code false} = 不注册日期序列化器，格式由 JsonMapper 的配置决定（Jackson 3 默认同样是 ISO 字符串，
+     * 开启 {@code WRITE_DATES_AS_TIMESTAMPS} 才是毫秒时间戳）。
      * <p><b>切换方式</b>：改这一个值，重新编译 uw-common-app 即可（下游 center build 后生效）。
      */
     private static final boolean DATE_AS_ISO = true;
@@ -244,41 +239,22 @@ public class UwCommonAppAutoConfiguration implements WebMvcConfigurer {
      * <p>
      * Jackson 3 中 ObjectMapper 构建后不可变，无法再像 Jackson 2 那样在 @PostConstruct 里 mutate
      * 已注入的 Bean。这里改为提供 {@link JsonMapperBuilderCustomizer}，由 Spring Boot 在 builder
-     * 阶段应用同样的 module/timeZone/feature 配置（等价于原先的 registerModule/setTimeZone/configure）。
+     * 阶段应用同样的 module/timeZone/feature 配置（等价于原先的 registerModule/setTimeZone/configure），
+     * 并挂上 uw-common 的 {@link DateJacksonModule}（与 {@code JsonUtils} 同一个日期模块）和掩码模块 {@link MaskJacksonModule}：
+     * 接口响应里带 {@code @MaskData}（或命中按名规则）的字符串属性输出掩码，请求体原样接收、不改任何值，与 {@code JsonUtils} 的行为一致。
      * </p>
      *
      * @return JsonMapperBuilderCustomizer 定制器
      */
     @Bean
     public JsonMapperBuilderCustomizer commonAppJsonMapperCustomizer() {
-        // 设置日期格式
-        SimpleModule dateUtilModule = new SimpleModule();
-        dateUtilModule.addDeserializer(Date.class, new ValueDeserializer<Date>() {
-            @Override
-            public Date deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) {
-                String dateString = jsonParser.getString();
-                return DateTools.stringToDate(dateString);
-            }
-        });
-        // DATE_AS_ISO=true：注册 ISO 序列化器（与 uw-common 的 JsonUtils 输出对齐）；
-        // DATE_AS_ISO=false：不注册，由 Jackson3 默认（WRITE_DATES_AS_TIMESTAMPS=true）输出毫秒时间戳。
-        if (DATE_AS_ISO) {
-            dateUtilModule.addSerializer(Date.class, new ValueSerializer<Date>() {
-                @Override
-                public void serialize(Date date, JsonGenerator jsonGenerator, SerializationContext serializationContext) {
-                    jsonGenerator.writeString(DateTools.dateToString(date, DateTools.DATE_MILLIS_ISO));
-                }
-            });
-        }
         // 注意：时区跟随 JVM 运行机器（TimeZone.getDefault()）。多时区部署时需保证各节点 JVM 时区一致，
         // 否则 Date 序列化输出会产生漂移。如需固定时区，建议在应用层覆盖此 ObjectMapper 配置。
         return builder -> {
-            builder.addModule(dateUtilModule)
+            // 设置日期格式
+            builder.addModule(new DateJacksonModule(DATE_AS_ISO))
+                    .addModule(new MaskJacksonModule())
                     .defaultTimeZone(TimeZone.getDefault());
-            // ISO 模式显式关掉时间戳（自定义序列化器已 override，此处保证语义清晰，方便切换排查）
-            if (DATE_AS_ISO) {
-                builder.disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS);
-            }
             builder.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
         };
     }

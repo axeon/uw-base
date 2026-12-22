@@ -406,7 +406,7 @@ public class DaoFactoryImpl extends DaoFactory {
      */
     @Override
     public <T extends DataEntity> int update(String connName, T entity, String tableName, QueryParam queryParam) throws TransactionException {
-        // 有时候从数据库中load数据，并无实质更新，此时直接返回-1.
+        // 有时候从数据库中load数据，并无实质更新，此时直接返回 0.
         if (!DataUpdateInfo.hasUpdateInfo(entity.GET_UPDATED_INFO())) {
             return 0;
         }
@@ -425,7 +425,11 @@ public class DaoFactoryImpl extends DaoFactory {
         }
         StringBuilder sb = new StringBuilder(128 + queryParamResult.getSql().length());
         DataUpdateInfo dataUpdateInfo = entity.GET_UPDATED_INFO();
-        List<FieldMetaInfo> updatedFields = emi.buildFieldMetaInfoList(dataUpdateInfo.getUpdateFieldSet());
+        // 待更新的列全是掩码或空白口令时一个字段都不用写，与上面“无实质更新”同样返回 0
+        List<FieldMetaInfo> updatedFields = EntityCommandImpl.withoutMasked(emi.buildFieldMetaInfoList(dataUpdateInfo.getUpdateFieldSet()), entity, tableName);
+        if (updatedFields.isEmpty()) {
+            return 0;
+        }
         //参数列表。
         Object[] paramList = new Object[updatedFields.size()];
         try {

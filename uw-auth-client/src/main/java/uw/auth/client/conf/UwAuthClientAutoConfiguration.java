@@ -29,6 +29,7 @@ import org.springframework.http.converter.FormHttpMessageConverter;
 import org.springframework.http.converter.xml.SourceHttpMessageConverter;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.reactive.function.client.WebClient;
+import uw.common.util.JsonUtils;
 import uw.auth.client.filter.AuthTokenHeaderFilter;
 import uw.auth.client.interceptor.AuthTokenHeaderInterceptor;
 import uw.auth.client.service.AuthClientTokenService;
@@ -204,6 +205,9 @@ public class UwAuthClientAutoConfiguration {
 
     /**
      * 构造统一的消息转换器列表。每次调用返回独立 List，避免多个 Builder 共享同一可变集合。
+     * <p>
+     * JSON 转换器用 {@link JsonUtils#getRawJsonMapper()}：日期格式、时区、未知属性的处理与 Spring 的 JsonMapper、
+     * {@code JsonUtils} 一致。不用 Spring 容器里那个 JsonMapper，因为它挂了掩码模块，而这里的请求体是发给另一个中心的真值。
      */
     private static List<HttpMessageConverter<?>> buildMessageConverters() {
         List<HttpMessageConverter<?>> converters = new ArrayList<>();
@@ -212,7 +216,7 @@ public class UwAuthClientAutoConfiguration {
         converters.add(new ResourceHttpMessageConverter());
         converters.add(new SourceHttpMessageConverter<>());
         converters.add(new FormHttpMessageConverter());
-        converters.add(new JacksonJsonHttpMessageConverter());
+        converters.add(new JacksonJsonHttpMessageConverter(JsonUtils.getRawJsonMapper()));
         return converters;
     }
 

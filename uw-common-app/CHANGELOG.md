@@ -2,6 +2,15 @@
 
 > 通用应用自动配置（Swagger/LB 缓存禁用/优雅停机等）。历史版本变更见 git 历史；自下一版本起在此登记。
 
+## 1.1.127
+
+- `commonAppJsonMapperCustomizer` 挂上 uw-common 的口令掩码模块：带 `@MaskData`（或命中已登记按名规则）的字符串属性在接口响应里输出掩码；请求体原样接收。与 `JsonUtils` 行为一致。没打注解、没登记规则的应用行为不变。
+- 日期序列化器、反序列化器改为挂 uw-common 的 `DateJacksonModule`，不再内联；行为不变。
+
+## 1.1.126
+
+- `IdStateQueryParam` 新增 `stateGt`（`state>?`）与 `stateLt`（`state<?`）两个开区间状态过滤字段。
+
 ## 1.1.125
 
 - 代码与 1.1.124 相同，随根 pom 升版。根 pom 把 `git-commit-id-maven-plugin` 的构建时间绑到 Maven 构建时间戳，CI 构建出来的应用里 `buildTime` 不再是 1980-02-01。

@@ -1,3 +1,31 @@
+# 2026.1200.0011 版本升级说明
+
+uw-common 1.1.128（序列化掩码、`MaskUtils.isMask`、`MaskUtils` 六个方法改名）、uw-httpclient 2.3.19（日期模块复用 `DateJacksonModule`）、uw-auth-client 6.2.38（跨中心 RPC 的 JSON 转换器与 Spring 的日期配置一致）、uw-common-app 1.1.127（Spring 的 JsonMapper 挂掩码模块）、uw-dao 5.3.84（写库前拦截掩码值）、5.3.85（实体装载按列号取值，时间字段读出来是 `java.util.Date`）。
+
+## uw-common（1.1.128）
+1. 新增 `@MaskData` / `MaskType` / `MaskJacksonModule` 与 `MaskUtils.maskPassword`：口令等敏感字符串经 Jackson 序列化自动掩码，类型对应 `MaskUtils` 的方法；只管出口，反序列化原样接收。`JsonUtils` 已挂上模块。详见 `uw-common/README.md` 的 @MaskData 一节。
+2. 新增 `MaskUtils.isMask(type, value[, keepPrefix, keepSuffix])`：按类型判断一个值是不是掩码，修改接口用它识别前端回传的掩码，写法是“非空且不是掩码才覆盖”。两个 Jackson 模块都在新包 `uw.common.jackson`。按名规则（字段名含词干即掩码）默认没有，由各中心启动时调 `MaskJacksonModule.registerNameRules` 登记。
+3. 新增 `DateJacksonModule`：`JsonUtils` 与 uw-common-app 原先各写一遍的日期序列化器、反序列化器收拢成一个模块，两边共用，行为不变。
+
+## uw-common-app（1.1.127）
+1. Spring 容器的 JsonMapper 挂上同一个掩码模块与同一个 `DateJacksonModule`（替换原先内联的日期序列化器、反序列化器），接口响应与 `JsonUtils` 一致。没打注解、没登记规则的应用行为不变。
+
+## uw-dao（5.3.85）
+1. 写库前拦截掩码值：带 `@MaskData`（或字段名命中 `MaskJacksonModule` 按名规则）的字符串列，值是掩码时 `update` 不写这一列并记告警，`save`（单条与批量）直接报错 `masked value can not be inserted`（只拒掩码值，空白口令不拦）；待更新的列全是掩码或空白口令时 `update` 不发 SQL、返回 0，对外是 `DATA_NOT_FOUND_WARN`；口令列的值是空白时 `update` 同样不写。按查询条件的 `update(entity, queryParam)` 同样生效。值为 null 不拦，清空口令的功能不受影响。手写 SQL 不在拦截范围内。没打注解、没登记按名规则的应用行为不变。
+2. （5.3.85）`load` / `list` / `queryForObject` 把结果集行装进实体的方式改为按列号取值：每个结果集建一次映射（`DaoReflectUtils.RowMapper`），建映射时按字段类型选好每列的取值与写入方式。时间字段（DATE、DATETIME、TIMESTAMP 列）改取 `LocalDateTime` 再换算成 `Date`，所用的时区就是驱动 `getTimestamp` 用的那一个；TIME 列、存时间文本的字符串列、非 MySQL 驱动、`connectionTimeZone=SERVER` 的连接仍用 `getTimestamp`。多行列表每行 2.6 微秒降到 1.4 微秒，分配减半；只取 1 行 3.2 微秒降到 2.3 微秒。写路径的参数绑定 `DAOLiteSaveReflect` 由按类型的简单类名做字符串匹配改为按类型本身判断，绑定的参数不变。
+
+## uw-auth-client（6.2.38）
+
+1. 跨中心 RPC（`baseAuthClientRestClient` / `authRestClient`）的 JSON 转换器改用 `JsonUtils.getRawJsonMapper()`：日期格式、时区、未知属性的处理与 Spring 的 JsonMapper 一致，不挂掩码模块。请求体里的 `Date` 从 UTC（`...Z`）改为本地时区偏移（`...+08:00`），时间点相同；响应里 `yyyy-MM-dd HH:mm:ss` 这类时间文本从解析失败变为能解析，只有日期的文本从 UTC 零点变为本地零点。
+
+## uw-httpclient（2.3.19）
+1. 调外部 HTTP 接口的 JSON、XML 两个映射器改用 uw-common 的 `DateJacksonModule`，与 `JsonUtils`、Spring 的 JsonMapper 共用同一个日期模块，行为不变。有意不挂掩码模块：请求体是发往外部接口的真值。
+
+## 升级注意
+1. 带口令属性的对象不能经 `JsonUtils` 做 JSON 往返当真值用（解析回来口令是掩码串）；要存真值 JSON 再读回的地方用 `JsonUtils.getRawJsonMapper()`。按名规则登记后对 `JsonUtils` 与 Spring JsonMapper 的所有序列化出口生效（含接口响应、`valueToTree` / `convertValue`），只登记完整的口令词干，不要登记 `key` / `token` / `auth`。
+2. uw-dao 升级后，带 `@MaskData`（或命中按名规则）的列在 `update` 时写入掩码值或空白口令会被跳过并记告警，`save` 时写入掩码值会报错。没打注解、没登记按名规则的应用不受影响。
+3. uw-dao 5.3.85 起，`load` / `list` / `queryForObject` 读出的时间字段是 `java.util.Date` 而不是 `java.sql.Timestamp`（字段声明类型本来就是 `Date`，毫秒与 JSON 输出不变）；依赖 `Timestamp.toString()` 格式或 `Timestamp` 独有方法的代码要改。本地时区里不存在的时间（夏令时开始时跳过的那一小时）原来读取会抛异常，现在顺延读取。
+
 # 2026.1200.0010 版本升级说明
 
 uw-common-app 1.1.126（`IdStateQueryParam` 新增 `stateGt`/`stateLt`）、uw-task 5.3.5（测试期依赖版本交给 BOM）+ 根 pom 升级 Spring Boot 4.2.1 / Spring Cloud 2026.0.1。

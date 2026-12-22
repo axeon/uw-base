@@ -28,6 +28,8 @@ uw.common
 ├── response/   # ResponseData / ResponseCode 响应封装与状态码
 ├── data/       # PageList / PageRowSet / KryoData 数据容器
 ├── dto/        # QueryParam / PageQueryParam 查询参数基类
+├── annotation/ # MaskData / MaskType 序列化掩码标记
+├── jackson/    # DateJacksonModule / MaskJacksonModule 挂在 JsonUtils 与 Spring JsonMapper 上的 Jackson 模块
 ├── constant/   # CommonConstants / CommonState / CommonResponseCode / ValidateResponseCode（从 uw-common-app 迁入）
 ├── vo/         # JsonConfigBox / JsonConfigParam / ValidateResult（从 uw-common-app 迁入）
 ├── helper/     # JsonConfigHelper / SchemaValidateHelper / QueryParamHelper（从 uw-common-app 迁入）
@@ -195,12 +197,86 @@ long r = MoneyUtils.of(10000).multiply(3).multiplyRate("0.85").add(500).cent(); 
 | 类别 | 方法 | 示例 |
 |------|------|------|
 | 通用（固定掩码） | `mask(input, pre, suf, maskStr)` / `maskSecret(secret)` | 凭证/密钥（不泄漏长度） |
+| 口令 | `maskPassword(password)` | 固定输出 `****`，不看长度；空值返回 null |
 | 通用（按原长填星） | `maskByLength(input, pre, suf)` | `13812345678 → 138****5678` |
-| 个人信息 | `maskChinaMobile` / `maskTelephone` / `maskChinaIdCard` / `maskPassport` / `maskChinaName` / `maskBankCard` / `maskEmail` | 手机/座机/身份证/护照/姓名/银行卡/邮箱 |
-| 机构资产 | `maskChinaUscc` / `maskChinaTaxNo` / `maskChinaPlateNo` / `maskAddress` | 信用代码/税号/车牌/地址 |
+| 个人信息 | `maskCnMobile` / `maskTelephone` / `maskCnIdCard` / `maskPassport` / `maskCnName` / `maskBankCard` / `maskEmail` | 手机/座机/身份证/护照/姓名/银行卡/邮箱 |
+| 机构资产 | `maskCnUscc` / `maskCnTaxNo` / `maskCnPlateNo` / `maskAddress` | 信用代码/税号/车牌/地址 |
 | 设备社交 | `maskImei` / `maskWechatId` / `maskIpv4` | IMEI/微信号/IP |
 
-> 两类 API：`mask`（固定掩码串，不泄漏长度结构，适合凭证）；`maskByLength`（按原长逐位填星，适合展示）。业务语义化方法内部走 `maskByLength`。
+判断一个值是不是某类型掩码后的输出（修改接口用）：`isMask(type, value)`，通用类型用 `isMask(type, value, keepPrefix, keepSuffix)`。
+
+```java
+MaskUtils.isMask(MaskType.PASSWORD, "****");            // true，整个是星号
+MaskUtils.isMask(MaskType.PASSWORD, "a*");              // false
+MaskUtils.isMask(MaskType.CN_MOBILE, "138****5678");    // true，3 位 + 恰好 4 个星号 + 4 位
+MaskUtils.isMask(MaskType.CN_MOBILE, "138****567");     // false，只有 10 位
+MaskUtils.isMask(MaskType.CN_MOBILE, "138*****678");    // false，5 个星号
+MaskUtils.isMask(MaskType.SECRET, "138****5678");       // false，不是凭证的掩码形状
+```
+
+只看形状，不校验原值。一个值要同时满足三条才算该类型的掩码：总长度是该类型的；星号只出现在被掩区间且个数正好；头尾保留位里没有星号。各类型的形状：
+
+| 类型 | 头部 | 星号 | 尾部 |
+|------|------|------|------|
+| `PASSWORD` | — | 整个是星号 | — |
+| `CN_MOBILE` | 3 | 恰好 4 | 4 |
+| `CN_ID_CARD` | 6 | 恰好 8 | 4 |
+| `CN_USCC` | 4 | 恰好 10 | 4 |
+| `TAX_NO` | 4 | 7 / 9 / 10 / 12（总长 15 / 17 / 18 / 20） | 4 |
+| `IMEI` | 6 | 恰好 7 | 2 |
+| `CN_PLATE_NO` | 2 | 5 或 6 | — |
+| `BANK_CARD` | 4 | 8 到 11 | 4 |
+| `TELEPHONE` | 4 | 至少 1 | 2 |
+| `PASSPORT` | 2 | 至少 1 | 2 |
+| `WECHAT_ID` | 1 | 至少 1 | 1 |
+| `CN_NAME` | 1 | 至少 1 | — |
+| `ADDRESS` | 6 | 至少 1 | — |
+| `SECRET` | 4 | 恰好 4 | 4 |
+| `EMAIL` | 第 1 位 | 至少 1，只在 `@` 前 | `@` 加不含星号的域名 |
+| `IPV4` | 前两段 | 后两段各 1 个 | — |
+| `CUSTOM_FIXED(p, q)` | p | 恰好 4 | q |
+| `CUSTOM_STARS(p, q)` | p | 至少 1 | q |
+
+`****` 是各类型在原值太短时的整体输出，对哪个类型都算掩码。`null`、空串、空白返回 false，首尾空白先去掉再判。
+
+星号个数与总长度是按标准数据显式写在这里的（掩码方法本身不校验输入），`MaskUtilsTest` 把每个类型的规则与掩码方法的输出逐个对照。
+
+### @MaskData — 序列化掩码
+
+口令等敏感字符串属性打 `@MaskData`，经 Jackson 序列化自动输出掩码；`JsonUtils` 与 Spring 容器的 JsonMapper（uw-common-app）都已挂上，没打注解、没登记按名规则时行为不变。
+
+```java
+import static uw.common.annotation.MaskType.*;
+
+@MaskData                                              // 口令：固定 ****，缺省类型，等于 @MaskData(PASSWORD)
+private String password;
+
+@MaskData(CN_MOBILE)                                 // 每个类型对应 MaskUtils 的一个方法
+private String mobile;
+
+@MaskData(value = CUSTOM_FIXED, keepPrefix = 2, keepSuffix = 3)
+private String token;
+
+@MaskData(enabled = false)                             // 名字像口令但不是
+private String secretTips;
+```
+
+- **出**：只对 String 生效；值为 null 输出 null；属性自己带 `@JsonSerialize` 时以它为准，模块不处理并记警告。字段在 JSON 里改了名，按名规则仍按原字段名匹配。
+- **进**：模块不管入口，提交什么值就是什么值（掩码、空值都不改）。修改接口按固定写法识别回传的掩码：
+  ```java
+  if (StringUtils.isNotBlank(pass) && !MaskUtils.isMask(MaskType.PASSWORD, pass)) {
+      db.setPass(pass);
+  }
+  ```
+- **uw-dao 兜底**：带 `@MaskData`（或字段名命中按名规则）的列，值是掩码时 `update` 不写这一列并记告警，`save` 直接报错；口令列的值是空白时 `update` 同样不写。值为 null 不拦（null 是代码明确设置的，如停用账号时清空口令）。漏写了上面的判断也不会把掩码存进库。手写 SQL 不在兜底之内。
+  - `save`（单条与批量）只拒掩码值，报错 `masked value can not be inserted`；空白口令不拦，新建时口令是否必填由业务校验。
+  - `update` 时待更新的列全是掩码或空白口令，一个字段都不用写：不发 SQL、返回 0，与“没有字段变更”一样对外是 `DATA_NOT_FOUND_WARN`。原因看 uw-dao 的告警 `masked value not updated`。
+- **按名规则**默认没有。各中心在启动最早处登记：`MaskJacksonModule.registerNameRules(Map.of("pass", MaskType.PASSWORD, "pwd", MaskType.PASSWORD, "secret", MaskType.PASSWORD, "cookie", MaskType.PASSWORD))`，之后字段名（不分大小写）含词干的字符串属性自动掩码，`@MaskData(enabled = false)` 可豁免。登记必须早于该序列化器第一次序列化这些类型（按类型缓存，之后不再判定）：放在启动类的静态块里，放进 `@Bean` / `@PostConstruct` 不算数。
+- **按名规则管得很宽**，登记前想清楚：它对 `JsonUtils` 与 Spring JsonMapper 的<b>所有</b>序列化出口生效，不限带注解的类——`JsonUtils.toString` / `toBytes` / `valueToTree` / `convertValue`，接口响应，全都在内。只登记完整的口令词干（`pass` / `pwd` / `secret` / `cookie`），不要登记 `key` / `token` / `auth` 这类常见后缀：登记 `key` 之后，发给 agent 的 `key`、各种 `configKey` / `nodeKey` / `objectKey` 都会变成 `****`。
+- 规则按<b>字段名</b>匹配，私有字段加 getter 的普通 bean 也一样，uw-dao 写库兜底用的是同一个字段名。
+- 不开按名规则的中心，用单测守住：扫描本中心实体，名字含口令词干的字符串字段必须带 `@MaskData`。
+- 管不到的地方：过滤器缓存的原始请求字节（操作日志请求体）、自己 `new` 出来没挂模块的 JsonMapper（如 RPC 客户端的转换器）。
+- **不能往返**：带注解或命中规则的对象经 JSON 序列化再解析回来，口令是掩码串，不是真值。要把真值转成 JSON 存起来再读回的地方，用没挂掩码模块的 `JsonUtils.getRawJsonMapper()`。
 
 ### SystemClock — 高性能系统时钟
 
@@ -299,8 +375,8 @@ LimitedVirtualThreadExecutor updateExecutor =
 | `parse(String, TypeReference<T>)` / `parse(String, JavaType)` | 泛型反序列化（如 `List<User>`） |
 | `convert(Object, Class<T>)` | 对象类型转换（如 Map → POJO） |
 | `write(Object, OutputStream)` | 序列化到流 |
-| `getJsonMapper()` | 获取底层 JsonMapper（Jackson 3） |
-
+| `getJsonMapper()` | 获取底层 JsonMapper（Jackson 3），挂了掩码模块，序列化会掩码 |
+| `getRawJsonMapper()` | 同样配置但不挂掩码模块的 JsonMapper，给“真值转 JSON 再读回”的调用方用 |
 ### KryoUtils — Kryo 序列化
 
 高性能二进制序列化，三种方式：整对象反射（`serialize(Object)`）、lambda 手工（`serialize(Consumer)`）、KryoData 接口式（`serializeData/deserializeData`）。
@@ -396,4 +472,4 @@ LimitedVirtualThreadExecutor updateExecutor =
 
 - 工具类统一 `XxxUtils` 后缀，`final class` + 私有构造（部分早期类未加 final）。
 - `null` 输入约定：`ValidateUtils` 返回 false，`MaskUtils` 返回 null，`JsonUtils`/`DateTools` 行为见各方法注释。
-- 中国特有方法以 `China` 前缀命名（`ValidateUtils.isChinaMobile` / `MaskUtils.maskChinaMobile`），保持跨类一致。
+- 中国特有方法的命名：`MaskUtils` 用 `Cn`（`maskCnMobile`，与 `MaskType.CN_MOBILE` 一致）；`ValidateUtils` 存量是 `China`（`isChinaMobile`），未改。

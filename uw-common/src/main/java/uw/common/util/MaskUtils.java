@@ -1,6 +1,9 @@
 package uw.common.util;
 
 import java.util.Arrays;
+import java.util.regex.Pattern;
+
+import uw.common.annotation.MaskType;
 
 /**
  * 数据脱敏工具类，对敏感信息（手机号、身份证、银行卡、邮箱、姓名、车牌、Token 等）做掩码处理。
@@ -16,21 +19,31 @@ import java.util.Arrays;
  * <ul>
  *   <li>通用 {@link #mask(String, int, int, String)} —— 中间填充<strong>固定掩码串</strong>（默认 {@link #FULL_MASK}），
  *       不随原文长度变化，不泄漏长度结构，适合凭证/密钥。</li>
- *   <li>业务语义化方法（{@link #maskChinaMobile(String)} 等）—— 中间<strong>按原文长度逐位填星</strong>，
+ *   <li>业务语义化方法（{@link #maskCnMobile(String)} 等）—— 中间<strong>按原文长度逐位填星</strong>，
  *       符合「138****5678」的直觉展示，适用于固定格式字段。</li>
  * </ul>
  * <p>
- * 中国特有脱敏方法以 {@code China} 前缀命名，与 {@link ValidateUtils} 保持一致，
- * 如 {@link #maskChinaMobile(String)}、{@link #maskChinaIdCard(String)}、{@link #maskChinaName(String)}。
+ * 中国特有脱敏方法以 {@code Cn} 前缀命名，
+ * 如 {@link #maskCnMobile(String)}、{@link #maskCnIdCard(String)}、{@link #maskCnName(String)}。
  *
  * @see ValidateUtils
  */
 public final class MaskUtils {
 
     /**
-     * 整体脱敏占位符，用于输入过短无法保留明文片段时。
+     * 整体脱敏占位符（四个星号），用于输入过短无法保留明文片段时；口令脱敏固定输出它。
      */
     public static final String FULL_MASK = "****";
+
+    /**
+     * IPv4 掩码的形状，如 {@code 192.168.*.*}。
+     */
+    private static final Pattern IPV4_MASK = Pattern.compile("^\\d{1,3}\\.\\d{1,3}\\.\\*\\.\\*$");
+
+    /**
+     * 邮箱掩码的形状：本地部分保留第 1 位、其余是星号，域名不含星号，如 {@code s******@example.com}。
+     */
+    private static final Pattern EMAIL_MASK = Pattern.compile("^[^*@]\\*+@[^*@]+$");
 
     private MaskUtils() {
     }
@@ -138,6 +151,122 @@ public final class MaskUtils {
         return mask(secret, 4, 4);
     }
 
+    /**
+     * 口令脱敏：固定输出 {@link #FULL_MASK}，不看原值长度（口令的长度本身是信息），也不保留任何一位。
+     * 与其它方法不同，入参为 null、空串或空白时返回 null，接口上分得出“没设置”与“已设置”。
+     *
+     * @param password 口令
+     * @return 固定的 {@link #FULL_MASK}
+     */
+    public static String maskPassword(String password) {
+        return password == null || password.isBlank() ? null : FULL_MASK;
+    }
+
+    /**
+     * 判断一个值是不是指定类型掩码后的输出，用于修改接口区分“前端回传的掩码”与“用户新填的值”。
+     * <p>
+     * <b>只看形状，不校验原值</b>：掩码输出是确定的“头部保留位 + 星号 + 尾部保留位”，一个值要同时满足三条才算该类型的掩码：
+     * <ol>
+     *   <li>总长度是该类型的（定长类型）。</li>
+     *   <li>星号只出现在被掩区间，且个数正好是该类型会输出的个数。</li>
+     *   <li>头尾的保留位里没有星号。</li>
+     * </ol>
+     * 掩码方法本身不校验输入，对位数不对的输入也会照掩，所以星号个数与总长度在这里按标准数据显式写出，
+     * 由单测逐个类型与掩码方法的输出对照。例如手机号是 3 位 + 恰好 4 个星号 + 4 位，共 11 位：
+     * {@code 138****5678} 是掩码，{@code 138****567}（10 位）、{@code 138*****678}（5 个星号）都不是。
+     * <p>
+     * 几个特殊形状：
+     * <ul>
+     *   <li>{@link MaskType#PASSWORD}：不保留任何位，整个是星号即是，{@code ****}、{@code ******} 都算。</li>
+     *   <li>{@link MaskType#EMAIL}：星号只在 {@code @} 前面的本地部分，第 1 位保留，如 {@code s******@example.com}。</li>
+     *   <li>{@link MaskType#IPV4}：前两段原样、后两段各一个星号，如 {@code 192.168.*.*}。</li>
+     *   <li>{@link #FULL_MASK} 即 {@code ****}：各类型在原值太短、保留不下时的整体输出，对哪个类型都算掩码。</li>
+     * </ul>
+     * 不定长的类型（固话、护照、银行卡等）只限定长度范围，范围内的星号个数随原值长度变化。
+     * <p>
+     * null、空串、空白都返回 false。值的首尾空白会先去掉再判。
+     * <p>
+     * 典型用法（没提交或回传掩码都不覆盖）：
+     * <pre>{@code
+     * if (StringUtils.isNotBlank(pass) && !MaskUtils.isMask(MaskType.PASSWORD, pass)) {
+     *     db.setAuthPass(pass);
+     * }
+     * }</pre>
+     *
+     * @param type       掩码类型
+     * @param value      待判定的值
+     * @param keepPrefix 保留前几位，只对 {@link MaskType#CUSTOM_FIXED} 与 {@link MaskType#CUSTOM_STARS} 有意义
+     * @param keepSuffix 保留后几位，只对 {@link MaskType#CUSTOM_FIXED} 与 {@link MaskType#CUSTOM_STARS} 有意义
+     * @return true = 是该类型的掩码
+     */
+    public static boolean isMask(MaskType type, String value, int keepPrefix, int keepSuffix) {
+        if (value == null) {
+            return false;
+        }
+        String v = value.trim();
+        if (v.isEmpty()) {
+            return false;
+        }
+        if (FULL_MASK.equals(v)) {
+            return true;
+        }
+        return switch (type) {
+            case PASSWORD -> v.chars().allMatch(c -> c == '*');
+            case SECRET -> hasMaskShape(v, 4, 4, 4, 4);
+            case CN_MOBILE -> hasMaskShape(v, 3, 4, 4, 4);
+            case CN_ID_CARD -> hasMaskShape(v, 6, 8, 8, 4);
+            case CN_USCC -> hasMaskShape(v, 4, 10, 10, 4);
+            case CN_PLATE_NO -> hasMaskShape(v, 2, 5, 6, 0);
+            case IMEI -> hasMaskShape(v, 6, 7, 7, 2);
+            case TAX_NO -> (v.length() == 15 || v.length() == 17 || v.length() == 18 || v.length() == 20) && hasMaskShape(v, 4, 1, Integer.MAX_VALUE, 4);
+            case BANK_CARD -> hasMaskShape(v, 4, 8, 11, 4);
+            case TELEPHONE -> hasMaskShape(v, 4, 1, Integer.MAX_VALUE, 2);
+            case PASSPORT -> hasMaskShape(v, 2, 1, Integer.MAX_VALUE, 2);
+            case WECHAT_ID -> hasMaskShape(v, 1, 1, Integer.MAX_VALUE, 1);
+            case CN_NAME -> hasMaskShape(v, 1, 1, Integer.MAX_VALUE, 0);
+            case ADDRESS -> hasMaskShape(v, 6, 1, Integer.MAX_VALUE, 0);
+            case EMAIL -> EMAIL_MASK.matcher(v).matches();
+            case IPV4 -> IPV4_MASK.matcher(v).matches();
+            case CUSTOM_FIXED -> hasMaskShape(v, keepPrefix, 4, 4, keepSuffix);
+            case CUSTOM_STARS -> hasMaskShape(v, keepPrefix, 1, Integer.MAX_VALUE, keepSuffix);
+        };
+    }
+
+    /**
+     * 判断是否为“头部 + 星号 + 尾部”的掩码形状：头部与尾部不含星号，中间的星号个数在给定范围内。
+     *
+     * @param value         去掉首尾空白后的值
+     * @param head          头部保留几位
+     * @param minStars      星号最少几个
+     * @param maxStars      星号最多几个
+     * @param tail          尾部保留几位
+     * @return true = 符合形状
+     */
+    private static boolean hasMaskShape(String value, int head, int minStars, int maxStars, int tail) {
+        int stars = value.length() - head - tail;
+        if (stars < minStars || stars > maxStars) {
+            return false;
+        }
+        for (int i = 0; i < value.length(); i++) {
+            boolean star = value.charAt(i) == '*';
+            if (star != (i >= head && i < head + stars)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 判断一个值是不是指定预设类型的掩码，规则见 {@link #isMask(MaskType, String, int, int)}。
+     *
+     * @param type  掩码类型
+     * @param value 待判定的值
+     * @return true = 是该类型的掩码
+     */
+    public static boolean isMask(MaskType type, String value) {
+        return isMask(type, value, 0, 0);
+    }
+
     // ==================== 业务语义化脱敏（按原长填星） ====================
 
     /**
@@ -147,7 +276,7 @@ public final class MaskUtils {
      * @param mobile 手机号
      * @return 脱敏后的手机号
      */
-    public static String maskChinaMobile(String mobile) {
+    public static String maskCnMobile(String mobile) {
         return maskByLength(mobile, 3, 4);
     }
 
@@ -169,7 +298,7 @@ public final class MaskUtils {
      * @param idCard 身份证号
      * @return 脱敏后的身份证号
      */
-    public static String maskChinaIdCard(String idCard) {
+    public static String maskCnIdCard(String idCard) {
         return maskByLength(idCard, 6, 4);
     }
 
@@ -191,7 +320,7 @@ public final class MaskUtils {
      * @param name 姓名
      * @return 脱敏后的姓名
      */
-    public static String maskChinaName(String name) {
+    public static String maskCnName(String name) {
         if (name == null) {
             return null;
         }
@@ -243,7 +372,7 @@ public final class MaskUtils {
      * @param plateNo 车牌号
      * @return 脱敏后的车牌号
      */
-    public static String maskChinaPlateNo(String plateNo) {
+    public static String maskCnPlateNo(String plateNo) {
         if (plateNo == null) {
             return null;
         }
@@ -260,7 +389,7 @@ public final class MaskUtils {
      * @param uscc 统一社会信用代码
      * @return 脱敏后的统一社会信用代码
      */
-    public static String maskChinaUscc(String uscc) {
+    public static String maskCnUscc(String uscc) {
         return maskByLength(uscc, 4, 4);
     }
 
@@ -268,14 +397,14 @@ public final class MaskUtils {
      * 纳税人识别号（税号）脱敏：保留前4后4，中间逐位填星。
      * <p>
      * 中国纳税人识别号长度不固定（常见 15、18、20 位，企业常与统一社会信用代码相同），
-     * 本方法按原长逐位填星，兼容各类长度。若确知为 18 位 USCC，可优先使用 {@link #maskChinaUscc(String)}。
+     * 本方法按原长逐位填星，兼容各类长度。若确知为 18 位 CN_USCC，可优先使用 {@link #maskCnUscc(String)}。
      * 示例：{@code 911101081234561234 -> 9111**********1234}。
      *
      * @param taxNo 纳税人识别号
      * @return 脱敏后的纳税人识别号
-     * @see #maskChinaUscc(String)
+     * @see #maskCnUscc(String)
      */
-    public static String maskChinaTaxNo(String taxNo) {
+    public static String maskCnTaxNo(String taxNo) {
         return maskByLength(taxNo, 4, 4);
     }
 

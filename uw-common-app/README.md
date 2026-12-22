@@ -113,9 +113,20 @@ result.onSuccess(updated -> SysDataHistoryHelper.saveHistory(updated, "更新后
 
 - 自动记录操作人上下文（非 web 环境下用户字段填默认值）。
 - 落库成功后才清除原实体的更新信息，避免失败时副作用泄漏。
+- 快照经 `JsonUtils` 序列化，实体上带 `@MaskData`（或命中已登记按名规则）的口令字段在快照里是掩码 `****`。
 - 落库失败不阻断主业务，仅记录 WARN 日志。
 
 配套查询参数：`SysDataHistoryQueryParam`；实体：`SysDataHistory`。
+
+## 序列化掩码
+
+Spring 容器的 JsonMapper 挂了 uw-common 的掩码模块（`MaskJacksonModule`）与日期模块（`DateJacksonModule`），与 `JsonUtils` 是同一组模块、行为一致：
+
+- 接口响应里，带 `@MaskData` 或命中按名规则的字符串属性输出掩码。
+- 请求体原样接收。修改接口按固定写法识别回传的掩码：`if (StringUtils.isNotBlank(pass) && !MaskUtils.isMask(MaskType.PASSWORD, pass))` 才覆盖；漏写也没关系，uw-dao 写库时有兜底，掩码值不会被写进库。
+- 自己 `new` 的 JsonMapper / 消息转换器（如 RPC 客户端）不经过这里，不受影响也不受保护。
+
+用法与规则见 `uw-common/README.md` 的 @MaskData 一节。
 
 ## 应用启动引导
 

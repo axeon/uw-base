@@ -1064,6 +1064,13 @@ if (resp.isSuccess() && resp.getData() != null) {
 这是差量更新的正常行为。若实体不是通过 `load()` 获取的（`_IS_LOADED=false`），则 `update()` 会更新所有 `@ColumnMeta`
 字段（非主键）。若是通过 `load()` 获取的，只有 setter 被调用过的字段才会出现在 UPDATE 语句中。
 
+另有一种情况也会少更新字段：带 `@MaskData`（uw-common）或字段名命中 `MaskJacksonModule` 按名规则的字符串列，值是掩码时
+`update()` 会跳过这一列并记一条 WARN（`masked value not updated: 表.列`），口令类型的值是空白时同样跳过。
+这是写库前的兜底，防止接口响应里的掩码被前端原样回传后当成真值存进库；见到这条告警说明上游有一处没按
+“非空且不是掩码才覆盖”写。待更新的列全是掩码或空白口令时一个字段都不用写：不发 SQL、返回 0，与没有字段变更一样对外是
+`DATA_NOT_FOUND_WARN`。`save()`（单条与批量）带掩码值时直接报错（`masked value can not be inserted`），空白口令不拦。
+详见 `uw-common/README.md` 的 @MaskData 一节。
+
 ### Q3：如何配置读写分离？
 
 ```yaml

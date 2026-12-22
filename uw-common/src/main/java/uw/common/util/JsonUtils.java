@@ -1,27 +1,34 @@
 package uw.common.util;
 
-import tools.jackson.core.JsonGenerator;
-import tools.jackson.core.JsonParser;
 import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.*;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JavaType;
 import tools.jackson.databind.cfg.DateTimeFeature;
 import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.module.SimpleModule;
+import uw.common.jackson.DateJacksonModule;
+import uw.common.jackson.MaskJacksonModule;
 
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Arrays;
-import java.util.Date;
 import java.util.TimeZone;
 
 /**
  * 基于Jackson 3 的Json工具类。
+ * <p>
+ * 序列化时带 {@link uw.common.annotation.MaskData}（或命中按名规则）的字符串属性输出掩码，反序列化原样接收、不改任何值；
+ * 详见 {@link MaskJacksonModule}。
+ * <p>
+ * 这里的 JsonMapper 挂了掩码模块，所以 {@link #toString(Object)} 等所有序列化出口（含 {@code valueToTree} / {@code convertValue}）
+ * 都会掩码。要把真值转成 JSON 存起来、转发出去再读回的地方，用没挂掩码模块的 {@link #getRawJsonMapper()}。
  *
  * @since 2018-03-01
  */
 public class JsonUtils {
 
-    private static final JsonMapper jsonMapper = jsonMapperInit();
+    private static final JsonMapper jsonMapper = jsonMapperInit(true);
+
+    private static final JsonMapper rawJsonMapper = jsonMapperInit(false);
 
     /**
      * 初始化JsonMapper。
@@ -30,6 +37,16 @@ public class JsonUtils {
      */
     public static JsonMapper getJsonMapper() {
         return jsonMapper;
+    }
+
+    /**
+     * 没挂掩码模块的 JsonMapper：其余配置与 {@link #getJsonMapper()} 相同，序列化输出真值。
+     * 给“真值转成 JSON 再读回”的调用方用，比如任务参数、缓存值；对外响应仍走挂了掩码模块的那个。
+     *
+     * @return 不掩码的 JsonMapper
+     */
+    public static JsonMapper getRawJsonMapper() {
+        return rawJsonMapper;
     }
 
     /**
@@ -295,34 +312,19 @@ public class JsonUtils {
      *
      * @return
      */
-    private static JsonMapper jsonMapperInit() {
-        // 设置DateUtils日期格式
-        SimpleModule dateUtilModule = new SimpleModule();
-        dateUtilModule.addDeserializer(Date.class, new ValueDeserializer<Date>() {
-            @Override
-            public Date deserialize(JsonParser jsonParser, DeserializationContext deserializationContext) {
-                String dateString = jsonParser.getString();
-                return DateTools.stringToDate(dateString);
-            }
-        });
-        dateUtilModule.addSerializer(Date.class, new ValueSerializer<Date>() {
-            @Override
-            public void serialize(Date date, JsonGenerator jsonGenerator, SerializationContext serializationContext) {
-                jsonGenerator.writeString(DateTools.dateToString(date, DateTools.DATE_MILLIS_ISO));
-            }
-        });
+    private static JsonMapper jsonMapperInit(boolean mask) {
         // Jackson 3 中 ObjectMapper 构建后不可变，统一通过 JsonMapper.builder() 链式配置。
-        // 注意：Jackson 3 的所有 JsonGenerator/JsonParser 方法只抛出 unchecked 的 JacksonException，
-        // 因此 serialize/deserialize 重写不再声明 checked IOException（父类也未声明）。
-        return JsonMapper.builder()
+        JsonMapper.Builder builder = JsonMapper.builder()
                 // 关闭未知属性报错
                 .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
-                .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
-                // 添加DateUtils日期格式模块
-                .addModule(dateUtilModule)
+                .addModule(new DateJacksonModule(true))
                 // 设置默认时区
-                .defaultTimeZone(TimeZone.getDefault())
-                .build();
+                .defaultTimeZone(TimeZone.getDefault());
+        // 只有对外输出用的那个挂掩码模块，存真值 JSON 的那个不挂
+        if (mask) {
+            builder.addModule(new MaskJacksonModule());
+        }
+        return builder.build();
     }
 
 }

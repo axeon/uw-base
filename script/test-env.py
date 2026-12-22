@@ -9,6 +9,7 @@
 可用环境变量 UW_WORKSPACE_XML 指定文件），登录 nacos 后从 dev 各服务的配置里取连接块中的密码：
 
     UW_TEST_MYSQL_PASSWORD      10.0.0.10:3308   取自 uw-auth-center（用户 uw）
+    UW_TEST_MYSQL_ROOT_PASSWORD 10.0.0.10:3308   取自 uw-mydb-center（用户 root）
     UW_TEST_REDIS_PASSWORD      10.0.0.10:6380   取自 uw-auth-center
     UW_TEST_RABBITMQ_PASSWORD   10.0.0.10:5672   取自 uw-task-center（用户 rabbit）
     UW_TEST_ES_PASSWORD         10.0.0.10:9200   取自 uw-ops-center（用户 elastic）
@@ -26,6 +27,7 @@ import urllib.request
 # 各中间件：环境变量名 → (取哪个配置, 该配置里含此端口的那一段)
 TARGETS = [
     ('UW_TEST_MYSQL_PASSWORD', 'uw-auth-center', '3308'),
+    ('UW_TEST_MYSQL_ROOT_PASSWORD', 'uw-mydb-center', '3308'),
     ('UW_TEST_REDIS_PASSWORD', 'uw-auth-center', '6380'),
     ('UW_TEST_RABBITMQ_PASSWORD', 'uw-task-center', '5672'),
     ('UW_TEST_ES_PASSWORD', 'uw-ops-center', '9200'),

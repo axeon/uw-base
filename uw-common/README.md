@@ -197,7 +197,7 @@ long r = MoneyUtils.of(10000).multiply(3).multiplyRate("0.85").add(500).cent(); 
 | 类别 | 方法 | 示例 |
 |------|------|------|
 | 通用（固定掩码） | `mask(input, pre, suf, maskStr)` / `maskSecret(secret)` | 凭证/密钥（不泄漏长度） |
-| 口令 | `maskPassword(password)` | 固定输出 `****`，不看长度；空值返回 null |
+| 口令 | `maskPassword(password)` | 固定输出 `**********`（十个星号），不看长度；空值返回 null |
 | 通用（按原长填星） | `maskByLength(input, pre, suf)` | `13812345678 → 138****5678` |
 | 个人信息 | `maskCnMobile` / `maskTelephone` / `maskCnIdCard` / `maskPassport` / `maskCnName` / `maskBankCard` / `maskEmail` | 手机/座机/身份证/护照/姓名/银行卡/邮箱 |
 | 机构资产 | `maskCnUscc` / `maskCnTaxNo` / `maskCnPlateNo` / `maskAddress` | 信用代码/税号/车牌/地址 |
@@ -206,7 +206,7 @@ long r = MoneyUtils.of(10000).multiply(3).multiplyRate("0.85").add(500).cent(); 
 判断一个值是不是某类型掩码后的输出（修改接口用）：`isMask(type, value)`，通用类型用 `isMask(type, value, keepPrefix, keepSuffix)`。
 
 ```java
-MaskUtils.isMask(MaskType.PASSWORD, "****");            // true，整个是星号
+MaskUtils.isMask(MaskType.PASSWORD, "**********");       // true，整个是星号
 MaskUtils.isMask(MaskType.PASSWORD, "a*");              // false
 MaskUtils.isMask(MaskType.CN_MOBILE, "138****5678");    // true，3 位 + 恰好 4 个星号 + 4 位
 MaskUtils.isMask(MaskType.CN_MOBILE, "138****567");     // false，只有 10 位
@@ -224,7 +224,7 @@ MaskUtils.isMask(MaskType.SECRET, "138****5678");       // false，不是凭证�
 | `CN_USCC` | 4 | 恰好 10 | 4 |
 | `TAX_NO` | 4 | 7 / 9 / 10 / 12（总长 15 / 17 / 18 / 20） | 4 |
 | `IMEI` | 6 | 恰好 7 | 2 |
-| `CN_PLATE_NO` | 2 | 5 或 6 | — |
+| `CN_PLATE_NO` | 3 | 至少 2 | 2 |
 | `BANK_CARD` | 4 | 8 到 11 | 4 |
 | `TELEPHONE` | 4 | 至少 1 | 2 |
 | `PASSPORT` | 2 | 至少 1 | 2 |
@@ -232,7 +232,7 @@ MaskUtils.isMask(MaskType.SECRET, "138****5678");       // false，不是凭证�
 | `CN_NAME` | 1 | 至少 1 | — |
 | `ADDRESS` | 6 | 至少 1 | — |
 | `SECRET` | 4 | 恰好 4 | 4 |
-| `EMAIL` | 第 1 位 | 至少 1，只在 `@` 前 | `@` 加不含星号的域名 |
+| `EMAIL` | `@` 前后各一段的首位 | 至少 1，`@` 前一段、顶级域名前一段各一串 | 两段的末位；更前面的子域与顶级域名原样 |
 | `IPV4` | 前两段 | 后两段各 1 个 | — |
 | `CUSTOM_FIXED(p, q)` | p | 恰好 4 | q |
 | `CUSTOM_STARS(p, q)` | p | 至少 1 | q |
@@ -248,7 +248,7 @@ MaskUtils.isMask(MaskType.SECRET, "138****5678");       // false，不是凭证�
 ```java
 import static uw.common.annotation.MaskType.*;
 
-@MaskData                                              // 口令：固定 ****，缺省类型，等于 @MaskData(PASSWORD)
+@MaskData                                              // 口令：固定 **********，缺省类型，等于 @MaskData(PASSWORD)
 private String password;
 
 @MaskData(CN_MOBILE)                                 // 每个类型对应 MaskUtils 的一个方法

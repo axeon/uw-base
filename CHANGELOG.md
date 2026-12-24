@@ -1,3 +1,14 @@
+# 2026.1200.0012 版本升级说明
+
+uw-common 1.1.129（口令、车牌、邮箱三种掩码的形状调整，`MaskUtils.FULL_MASK` 改名）。
+
+## uw-common（1.1.129）
+1. 口令掩码由 `****` 改为 `**********`（`MaskUtils.PASSWORD_MASK`）：`maskPassword`、`@MaskData` / `@MaskData(PASSWORD)` 与按名规则命中的口令字段，出口都是十个星号。
+2. 车牌掩码改为保留前 3 位与末 2 位：`京A12345 -> 京A1**45`，新能源 8 位 `京AD12345 -> 京AD***45`；长度 ≤ 5 时整体输出 `****`。
+3. 邮箱掩码改为本地部分与域名都保留首尾各 1 位：`alice@example.com -> a***e@e*****e.com`；多级域名只掩顶级域名之前的那一段（`tom@mail.example.com -> t*m@mail.e*****e.com`）。
+4. `MaskUtils.isMask` 的车牌、邮箱形状跟着变：`京A*****`、`a****@example.com` 这类旧形状不再判为掩码，修改接口回传它们会被当成新值，各中心有回传旧掩码的页面要跟着放新值。
+5. `MaskUtils.FULL_MASK` 改名为 `TOO_SHORT_MASK`（过短时的整体输出），固定掩码串另立常量 `FIXED_MASK`，取值不变。该常量只在 uw-common 内部使用，改名不影响其他仓。
+
 # 2026.1200.0011 版本升级说明
 
 uw-common 1.1.128（序列化掩码、`MaskUtils.isMask`、`MaskUtils` 六个方法改名）、uw-httpclient 2.3.19（日期模块复用 `DateJacksonModule`）、uw-auth-client 6.2.38（跨中心 RPC 的 JSON 转换器与 Spring 的日期配置一致）、uw-common-app 1.1.127（Spring 的 JsonMapper 挂掩码模块）、uw-dao 5.3.84（写库前拦截掩码值）、5.3.85（实体装载按列号取值，时间字段读出来是 `java.util.Date`）。

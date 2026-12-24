@@ -11,13 +11,13 @@ import uw.common.annotation.MaskType;
  * 约定：
  * <ul>
  *   <li>所有方法对 {@code null} 输入返回 {@code null}，不抛异常。</li>
- *   <li>过短无法脱敏的输入（长度不足以保留明文片段时），整体替换为 {@link #FULL_MASK}。</li>
+ *   <li>过短无法脱敏的输入（长度不足以保留明文片段时），整体替换为 {@link #TOO_SHORT_MASK}。</li>
  *   <li>脱敏仅用于回显、日志、展示等非安全存储场景；不可作为加密手段。</li>
  * </ul>
  * <p>
  * 两类 API：
  * <ul>
- *   <li>通用 {@link #mask(String, int, int, String)} —— 中间填充<strong>固定掩码串</strong>（默认 {@link #FULL_MASK}），
+ *   <li>通用 {@link #mask(String, int, int, String)} —— 中间填充<strong>固定掩码串</strong>（默认 {@link #FIXED_MASK}），
  *       不随原文长度变化，不泄漏长度结构，适合凭证/密钥。</li>
  *   <li>业务语义化方法（{@link #maskCnMobile(String)} 等）—— 中间<strong>按原文长度逐位填星</strong>，
  *       符合「138****5678」的直觉展示，适用于固定格式字段。</li>
@@ -31,9 +31,19 @@ import uw.common.annotation.MaskType;
 public final class MaskUtils {
 
     /**
-     * 整体脱敏占位符（四个星号），用于输入过短无法保留明文片段时；口令脱敏固定输出它。
+     * 口令脱敏固定输出的掩码（十个星号）。口令字段在页面上常常单独占一行，四个星号太短不好看，所以比 {@link #FIXED_MASK} 长。
      */
-    public static final String FULL_MASK = "****";
+    public static final String PASSWORD_MASK = "**********";
+
+    /**
+     * 输入过短、保留不下首尾时的整体输出（四个星号）；口令以外的类型都用它。
+     */
+    public static final String TOO_SHORT_MASK = "****";
+
+    /**
+     * 固定掩码串（四个星号）：{@link #mask(String, int, int)}、{@link #maskSecret(String)} 等类型填在保留的首尾之间，不随原值长度变化。
+     */
+    public static final String FIXED_MASK = "****";
 
     /**
      * IPv4 掩码的形状，如 {@code 192.168.*.*}。
@@ -41,9 +51,10 @@ public final class MaskUtils {
     private static final Pattern IPV4_MASK = Pattern.compile("^\\d{1,3}\\.\\d{1,3}\\.\\*\\.\\*$");
 
     /**
-     * 邮箱掩码的形状：本地部分保留第 1 位、其余是星号，域名不含星号，如 {@code s******@example.com}。
+     * 邮箱掩码的形状：本地部分与域名里顶级域名之前的那一段各自保留首尾各 1 位、中间是星号，更前面的子域与顶级域名原样，
+     * 如 {@code a***e@e*****e.com}；长度 1 的段原样，长度 2 的段是“首字符 + 1 个星号”。
      */
-    private static final Pattern EMAIL_MASK = Pattern.compile("^[^*@]\\*+@[^*@]+$");
+    private static final Pattern EMAIL_MASK = Pattern.compile("^[^*@.](\\*+[^*@.]?)?@([^.@*]+\\.)?[^*@.](\\*+[^*@.]?)?(\\.[^*@]+)*$");
 
     private MaskUtils() {
     }
@@ -57,8 +68,8 @@ public final class MaskUtils {
      * <ul>
      *   <li>{@code input} 为 {@code null} 返回 {@code null}。</li>
      *   <li>{@code keepPrefix}/{@code keepSuffix} 小于 0 按 0 处理。</li>
-     *   <li>当 {@code keepPrefix + keepSuffix >= input.length()} 时（无法保留中间段），整体返回 {@link #FULL_MASK}。</li>
-     *   <li>{@code mask} 为 {@code null} 时使用默认 {@link #FULL_MASK}。</li>
+     *   <li>当 {@code keepPrefix + keepSuffix >= input.length()} 时（无法保留中间段），整体返回 {@link #TOO_SHORT_MASK}。</li>
+     *   <li>{@code mask} 为 {@code null} 时使用默认 {@link #FIXED_MASK}。</li>
      * </ul>
      * <p>
      * 注意：中间填充的是<strong>固定掩码串</strong>，不随原文长度变化（不泄漏长度结构）。
@@ -79,9 +90,9 @@ public final class MaskUtils {
         int suffix = Math.max(keepSuffix, 0);
         int len = input.length();
         if (prefix + suffix >= len) {
-            return FULL_MASK;
+            return TOO_SHORT_MASK;
         }
-        String middle = (mask == null) ? FULL_MASK : mask;
+        String middle = (mask == null) ? FIXED_MASK : mask;
         StringBuilder sb = new StringBuilder(prefix + middle.length() + suffix);
         if (prefix > 0) {
             sb.append(input, 0, prefix);
@@ -94,7 +105,7 @@ public final class MaskUtils {
     }
 
     /**
-     * 通用字符串脱敏：保留前后指定位数，中间填充默认 {@link #FULL_MASK}。
+     * 通用字符串脱敏：保留前后指定位数，中间填充默认 {@link #FIXED_MASK}。
      *
      * @param input      原始字符串
      * @param keepPrefix 保留前缀长度
@@ -102,7 +113,7 @@ public final class MaskUtils {
      * @return 脱敏后的字符串
      */
     public static String mask(String input, int keepPrefix, int keepSuffix) {
-        return mask(input, keepPrefix, keepSuffix, FULL_MASK);
+        return mask(input, keepPrefix, keepSuffix, FIXED_MASK);
     }
 
     /**
@@ -124,7 +135,7 @@ public final class MaskUtils {
         int suffix = Math.max(keepSuffix, 0);
         int len = input.length();
         if (prefix + suffix >= len) {
-            return FULL_MASK;
+            return TOO_SHORT_MASK;
         }
         int masked = len - prefix - suffix;
         StringBuilder sb = new StringBuilder(len);
@@ -142,7 +153,7 @@ public final class MaskUtils {
 
     /**
      * 凭证类脱敏（Token / 密钥 / 密文等）：保留前4后4，中间固定掩码（不泄漏长度）。
-     * 输入长度 ≤ 8 时整体返回 {@link #FULL_MASK}。
+     * 输入长度 ≤ 8 时整体返回 {@link #TOO_SHORT_MASK}。
      *
      * @param secret 凭证字符串
      * @return 脱敏后的字符串
@@ -152,14 +163,14 @@ public final class MaskUtils {
     }
 
     /**
-     * 口令脱敏：固定输出 {@link #FULL_MASK}，不看原值长度（口令的长度本身是信息），也不保留任何一位。
+     * 口令脱敏：固定输出 {@link #PASSWORD_MASK}，不看原值长度（口令的长度本身是信息），也不保留任何一位。
      * 与其它方法不同，入参为 null、空串或空白时返回 null，接口上分得出“没设置”与“已设置”。
      *
      * @param password 口令
-     * @return 固定的 {@link #FULL_MASK}
+     * @return 固定的 {@link #PASSWORD_MASK}
      */
     public static String maskPassword(String password) {
-        return password == null || password.isBlank() ? null : FULL_MASK;
+        return password == null || password.isBlank() ? null : PASSWORD_MASK;
     }
 
     /**
@@ -178,9 +189,9 @@ public final class MaskUtils {
      * 几个特殊形状：
      * <ul>
      *   <li>{@link MaskType#PASSWORD}：不保留任何位，整个是星号即是，{@code ****}、{@code ******} 都算。</li>
-     *   <li>{@link MaskType#EMAIL}：星号只在 {@code @} 前面的本地部分，第 1 位保留，如 {@code s******@example.com}。</li>
+     *   <li>{@link MaskType#EMAIL}：{@code @} 前后各有一段保留首尾各 1 位，如 {@code a***e@e*****e.com}。</li>
      *   <li>{@link MaskType#IPV4}：前两段原样、后两段各一个星号，如 {@code 192.168.*.*}。</li>
-     *   <li>{@link #FULL_MASK} 即 {@code ****}：各类型在原值太短、保留不下时的整体输出，对哪个类型都算掩码。</li>
+     *   <li>{@link #TOO_SHORT_MASK} 即 {@code ****}：各类型在原值太短、保留不下时的整体输出，对哪个类型都算掩码。</li>
      * </ul>
      * 不定长的类型（固话、护照、银行卡等）只限定长度范围，范围内的星号个数随原值长度变化。
      * <p>
@@ -207,7 +218,7 @@ public final class MaskUtils {
         if (v.isEmpty()) {
             return false;
         }
-        if (FULL_MASK.equals(v)) {
+        if (TOO_SHORT_MASK.equals(v)) {
             return true;
         }
         return switch (type) {
@@ -216,7 +227,7 @@ public final class MaskUtils {
             case CN_MOBILE -> hasMaskShape(v, 3, 4, 4, 4);
             case CN_ID_CARD -> hasMaskShape(v, 6, 8, 8, 4);
             case CN_USCC -> hasMaskShape(v, 4, 10, 10, 4);
-            case CN_PLATE_NO -> hasMaskShape(v, 2, 5, 6, 0);
+            case CN_PLATE_NO -> hasMaskShape(v, 3, 2, Integer.MAX_VALUE, 2);
             case IMEI -> hasMaskShape(v, 6, 7, 7, 2);
             case TAX_NO -> (v.length() == 15 || v.length() == 17 || v.length() == 18 || v.length() == 20) && hasMaskShape(v, 4, 1, Integer.MAX_VALUE, 4);
             case BANK_CARD -> hasMaskShape(v, 4, 8, 11, 4);
@@ -325,7 +336,7 @@ public final class MaskUtils {
             return null;
         }
         if (name.length() <= 1) {
-            return FULL_MASK;
+            return TOO_SHORT_MASK;
         }
         return maskByLength(name, 1, 0);
     }
@@ -342,9 +353,11 @@ public final class MaskUtils {
     }
 
     /**
-     * 邮箱脱敏：{@code @} 前的本地部分保留首字符，其余逐位填星；域名完整保留。
-     * 示例：{@code alice@example.com -> a****@example.com}，{@code ab@x.com -> a*@x.com}。
-     * 无 {@code @} 或本地部分为空时整体返回 {@link #FULL_MASK}。
+     * 邮箱脱敏：{@code @} 前的本地部分、{@code @} 后域名里顶级域名之前的那一段，都保留首尾各 1 位，中间逐位填星；
+     * 更前面的子域与顶级域名原样。
+     * 示例：{@code alice@example.com -> a***e@e*****e.com}，{@code ab@x.com -> a*@x.com}，
+     * {@code tom@mail.example.com -> t*m@mail.e*****e.com}。
+     * 无 {@code @} 或本地部分为空时整体返回 {@link #TOO_SHORT_MASK}。
      *
      * @param email 邮箱
      * @return 脱敏后的邮箱
@@ -356,18 +369,33 @@ public final class MaskUtils {
         int at = email.indexOf('@');
         if (at <= 0) {
             // 无 @ 或本地部分为空
-            return FULL_MASK;
+            return TOO_SHORT_MASK;
         }
-        String local = email.substring(0, at);
-        String domain = email.substring(at);
-        // 本地部分保留首字符，其余填星；本地部分长度 1 时保留该字符。
-        String maskedLocal = local.charAt(0) + repeat('*', local.length() - 1);
-        return maskedLocal + domain;
+        String local = maskEmailSegment(email.substring(0, at));
+        String domain = email.substring(at + 1);
+        int dot = domain.lastIndexOf('.');
+        if (dot < 0) {
+            return local + "@" + maskEmailSegment(domain);
+        }
+        int start = domain.lastIndexOf('.', dot - 1) + 1;
+        return local + "@" + domain.substring(0, start) + maskEmailSegment(domain.substring(start, dot)) + domain.substring(dot);
     }
 
     /**
-     * 中国车牌号脱敏：保留前2位（省份简称+字母），其余逐位填星。
-     * 示例：{@code 京A12345 -> 京A*****}，{@code 京AD12345（新能源8位）-> 京A******}。
+     * 邮箱里一个词（本地部分或一个域名词）的掩码：保留首尾各 1 位，中间逐位填星。
+     * 长度 1 时原样；长度 2 时保留首字符，第 2 位换成 1 个星号。
+     */
+    private static String maskEmailSegment(String segment) {
+        if (segment.length() <= 2) {
+            return segment.charAt(0) + repeat('*', segment.length() - 1);
+        }
+        return segment.charAt(0) + repeat('*', segment.length() - 2) + segment.charAt(segment.length() - 1);
+    }
+
+    /**
+     * 中国车牌号脱敏：保留前3位（省份简称+字母+第1位序号）与末2位，中间逐位填星。
+     * 示例：{@code 京A12345 -> 京A1**45}，{@code 京AD12345（新能源8位）-> 京AD***45}。
+     * 长度 ≤ 5 时整体返回 {@link #TOO_SHORT_MASK}。
      *
      * @param plateNo 车牌号
      * @return 脱敏后的车牌号
@@ -376,10 +404,10 @@ public final class MaskUtils {
         if (plateNo == null) {
             return null;
         }
-        if (plateNo.length() <= 2) {
-            return FULL_MASK;
+        if (plateNo.length() <= 5) {
+            return TOO_SHORT_MASK;
         }
-        return maskByLength(plateNo, 2, 0);
+        return maskByLength(plateNo, 3, 2);
     }
 
     /**
@@ -438,7 +466,7 @@ public final class MaskUtils {
      * <p>
      * 微信号长度 6~20 位、字母开头，保留首字符符合社交展示惯例。
      * 示例：{@code alice_wx -> a******x}，{@code tom -> t*m}。
-     * 长度 ≤ 2 时整体返回 {@link #FULL_MASK}。
+     * 长度 ≤ 2 时整体返回 {@link #TOO_SHORT_MASK}。
      *
      * @param wechatId 微信号
      * @return 脱敏后的微信号
@@ -448,7 +476,7 @@ public final class MaskUtils {
             return null;
         }
         if (wechatId.length() <= 2) {
-            return FULL_MASK;
+            return TOO_SHORT_MASK;
         }
         return maskByLength(wechatId, 1, 1);
     }
@@ -456,7 +484,7 @@ public final class MaskUtils {
     /**
      * IPv4 地址脱敏：保留前两段，后两段替换为 {@code *.*}。
      * 示例：{@code 192.168.1.100 -> 192.168.*.*}。
-     * 非标准 IPv4 格式（非 4 段数字）时整体返回 {@link #FULL_MASK}。
+     * 非标准 IPv4 格式（非 4 段数字）时整体返回 {@link #TOO_SHORT_MASK}。
      *
      * @param ip IPv4 地址
      * @return 脱敏后的 IP
@@ -467,7 +495,7 @@ public final class MaskUtils {
         }
         String[] parts = ip.split("\\.", -1);
         if (parts.length != 4 || Arrays.stream(parts).anyMatch(p -> p.isEmpty() || !isDigits(p))) {
-            return FULL_MASK;
+            return TOO_SHORT_MASK;
         }
         return parts[0] + "." + parts[1] + ".*.*";
     }

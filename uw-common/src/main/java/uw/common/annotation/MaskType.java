@@ -11,12 +11,12 @@ import uw.common.util.MaskUtils;
  *   <li>固定掩码串（{@link #SECRET}、{@link #CUSTOM_FIXED}）：保留首尾若干位，中间是固定的 {@code ****}，不暴露长度。</li>
  *   <li>按原长填星（其余）：保留首尾若干位，中间逐位填星，输出长度与原值相同。</li>
  * </ul>
- * 原值太短、保留不下首尾时，各方法整体返回 {@link MaskUtils#FULL_MASK}。
+ * 原值太短、保留不下首尾时，各方法整体返回 {@link MaskUtils#TOO_SHORT_MASK}。
  */
 public enum MaskType {
 
     /**
-     * 口令。固定输出 {@code ****}，不看原值长度：口令多长本身就是信息。空串或空白同样输出 null。
+     * 口令。固定输出 {@code **********}，不看原值长度：口令多长本身就是信息。空串或空白同样输出 null。
      */
     PASSWORD {
         @Override

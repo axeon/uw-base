@@ -38,7 +38,7 @@ class MaskCustomizerTest {
 
         Host host = new Host();
         host.setAgentSecret("real");
-        assertEquals("{\"agentSecret\":\"****\"}", mapper.writeValueAsString(host));
+        assertEquals("{\"agentSecret\":\"**********\"}", mapper.writeValueAsString(host));
 
         assertEquals("****", mapper.readValue("{\"agentSecret\":\"****\"}", Host.class).getAgentSecret());
         assertEquals("new", mapper.readValue("{\"agentSecret\":\"new\"}", Host.class).getAgentSecret());

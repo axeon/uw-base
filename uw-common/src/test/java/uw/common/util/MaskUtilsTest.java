@@ -76,9 +76,9 @@ public class MaskUtilsTest {
         t(MaskType.IMEI, "490154*******18");
         f(MaskType.IMEI, "490154******18", "490154********18");
 
-        // 车牌：2 位 + 5 或 6 个星号
-        t(MaskType.CN_PLATE_NO, "京A*****", "京A******");
-        f(MaskType.CN_PLATE_NO, "京A****", "京A*******", "京*A*****");
+        // 车牌：3 位 + 至少 2 个星号 + 2 位
+        t(MaskType.CN_PLATE_NO, "京A1**45", "京AD***45");
+        f(MaskType.CN_PLATE_NO, "京A*****", "京A1*45", "京A12**5", "京*A1**45");
 
         // 银行卡：4 位 + 8 到 11 个星号 + 4 位
         t(MaskType.BANK_CARD, "6222********0123", "6222***********0123");
@@ -100,9 +100,9 @@ public class MaskUtilsTest {
         t(MaskType.SECRET, "abcd****WXYZ");
         f(MaskType.SECRET, "abc****WXYZ", "abcd**WXYZ", "abcd*****WXYZ", "abcd****WXYZ1", "abc*****WXYZ");
 
-        // 邮箱：第 1 位 + 星号 + @ + 不含星号的域名
-        t(MaskType.EMAIL, "s******@example.com", "a*@b.c");
-        f(MaskType.EMAIL, "someone@example.com", "******@example.com", "s******@exa*mple.com", "s******@");
+        // 邮箱：@ 前后各一段保留首尾各 1 位，长度 2 的段是“首字符 + 1 个星号”
+        t(MaskType.EMAIL, "a***e@e*****e.com", "a*@x.com", "a@x.com", "a***e@g***l.com", "t*m@mail.e*****e.com", "a***e@l*******t", "a***e@o****e.co.uk");
+        f(MaskType.EMAIL, "someone@example.com", "a****@example.com", "a***e@exam*le.com", "a**ce@example.com", "**ice@example.com", "a***e@e*****e.com*");
 
         // IPv4：前两段原样、后两段各一个星号
         t(MaskType.IPV4, "192.168.*.*");
@@ -146,10 +146,10 @@ public class MaskUtilsTest {
 
     @Test
     void testMaskPassword() {
-        // 固定输出 FULL_MASK，不看长度
-        Assertions.assertEquals("****", MaskUtils.maskPassword("a"));
-        Assertions.assertEquals("****", MaskUtils.maskPassword("abcdefghijklmnop"));
-        Assertions.assertEquals("****", MaskUtils.maskPassword("****"));
+        // 固定输出 PASSWORD_MASK，不看长度
+        Assertions.assertEquals("**********", MaskUtils.maskPassword("a"));
+        Assertions.assertEquals("**********", MaskUtils.maskPassword("abcdefghijklmnop"));
+        Assertions.assertEquals("**********", MaskUtils.maskPassword("**********"));
         // 空值返回 null：分得出"没设置"与"已设置"
         Assertions.assertNull(MaskUtils.maskPassword(null));
         Assertions.assertNull(MaskUtils.maskPassword(""));
@@ -165,7 +165,7 @@ public class MaskUtilsTest {
     @Test
     void testMaskCustomMask() {
         Assertions.assertEquals("ab----yz", MaskUtils.mask("abcdefghijxyz", 2, 2, "----"));
-        // mask 为 null 时回退默认 FULL_MASK
+        // mask 为 null 时回退默认 FIXED_MASK
         Assertions.assertEquals("ab****yz", MaskUtils.mask("abcdefghijxyz", 2, 2, null));
     }
 
@@ -178,9 +178,9 @@ public class MaskUtilsTest {
     @Test
     void testMaskTooShort() {
         // keepPrefix + keepSuffix >= length，整体脱敏
-        Assertions.assertEquals(MaskUtils.FULL_MASK, MaskUtils.mask("123", 2, 2));
-        Assertions.assertEquals(MaskUtils.FULL_MASK, MaskUtils.mask("1234", 2, 2));
-        Assertions.assertEquals(MaskUtils.FULL_MASK, MaskUtils.mask("", 2, 2));
+        Assertions.assertEquals(MaskUtils.TOO_SHORT_MASK, MaskUtils.mask("123", 2, 2));
+        Assertions.assertEquals(MaskUtils.TOO_SHORT_MASK, MaskUtils.mask("1234", 2, 2));
+        Assertions.assertEquals(MaskUtils.TOO_SHORT_MASK, MaskUtils.mask("", 2, 2));
     }
 
     @Test
@@ -198,7 +198,7 @@ public class MaskUtilsTest {
         Assertions.assertEquals("138****5678", MaskUtils.maskByLength("13812345678", 3, 4));
         Assertions.assertEquals("ab*********yz", MaskUtils.maskByLength("abcdefghijxyz", 2, 2));
         Assertions.assertNull(MaskUtils.maskByLength(null, 1, 1));
-        Assertions.assertEquals(MaskUtils.FULL_MASK, MaskUtils.maskByLength("123", 2, 2));
+        Assertions.assertEquals(MaskUtils.TOO_SHORT_MASK, MaskUtils.maskByLength("123", 2, 2));
     }
 
     // ==================== secret（固定掩码，凭证类） ====================
@@ -207,7 +207,7 @@ public class MaskUtilsTest {
     void testSecret() {
         // 固定掩码，不随长度变化
         Assertions.assertEquals("abcd****wxyz", MaskUtils.maskSecret("abcdefghijklmnopwxyz"));
-        Assertions.assertEquals(MaskUtils.FULL_MASK, MaskUtils.maskSecret("short"));
+        Assertions.assertEquals(MaskUtils.TOO_SHORT_MASK, MaskUtils.maskSecret("short"));
         Assertions.assertNull(MaskUtils.maskSecret(null));
     }
 
@@ -249,7 +249,7 @@ public class MaskUtilsTest {
     void testChinaName() {
         Assertions.assertEquals("张*", MaskUtils.maskCnName("张三"));
         Assertions.assertEquals("欧**", MaskUtils.maskCnName("欧阳修"));
-        Assertions.assertEquals(MaskUtils.FULL_MASK, MaskUtils.maskCnName("张"));
+        Assertions.assertEquals(MaskUtils.TOO_SHORT_MASK, MaskUtils.maskCnName("张"));
         Assertions.assertNull(MaskUtils.maskCnName(null));
     }
 
@@ -265,12 +265,18 @@ public class MaskUtilsTest {
 
     @Test
     void testEmail() {
-        Assertions.assertEquals("a****@example.com", MaskUtils.maskEmail("alice@example.com"));
-        // 本地部分保留首字符，其余填星
+        Assertions.assertEquals("a***e@e*****e.com", MaskUtils.maskEmail("alice@example.com"));
+        Assertions.assertEquals("a***e@o****e.co", MaskUtils.maskEmail("alice@office.co"));
+        // 长度 2 的段：首字符 + 1 个星号
         Assertions.assertEquals("a*@x.com", MaskUtils.maskEmail("ab@x.com"));
+        Assertions.assertEquals("a***n@g****e.com", MaskUtils.maskEmail("admin@google.com"));
+        // 多级域名：只掩顶级域名之前的那一段
+        Assertions.assertEquals("t*m@mail.e*****e.com", MaskUtils.maskEmail("tom@mail.example.com"));
+        // 域名没有点时整段当一个词
+        Assertions.assertEquals("a***e@l*******t", MaskUtils.maskEmail("alice@localhost"));
         Assertions.assertNull(MaskUtils.maskEmail(null));
         // 无 @
-        Assertions.assertEquals(MaskUtils.FULL_MASK, MaskUtils.maskEmail("noatsign"));
+        Assertions.assertEquals(MaskUtils.TOO_SHORT_MASK, MaskUtils.maskEmail("noatsign"));
     }
 
     @Test
@@ -283,11 +289,12 @@ public class MaskUtilsTest {
 
     @Test
     void testChinaPlateNo() {
-        Assertions.assertEquals("京A*****", MaskUtils.maskCnPlateNo("京A12345"));
-        // 新能源8位：前2位（京A）保留，其余6位填星
-        Assertions.assertEquals("京A******", MaskUtils.maskCnPlateNo("京AD12345"));
+        Assertions.assertEquals("京A1**45", MaskUtils.maskCnPlateNo("京A12345"));
+        // 新能源8位
+        Assertions.assertEquals("京AD***45", MaskUtils.maskCnPlateNo("京AD12345"));
+        Assertions.assertEquals(MaskUtils.TOO_SHORT_MASK, MaskUtils.maskCnPlateNo("京A123"));
         Assertions.assertNull(MaskUtils.maskCnPlateNo(null));
-        Assertions.assertEquals(MaskUtils.FULL_MASK, MaskUtils.maskCnPlateNo("京"));
+        Assertions.assertEquals(MaskUtils.TOO_SHORT_MASK, MaskUtils.maskCnPlateNo("京"));
     }
 
     // ==================== chinaUscc ====================
@@ -335,7 +342,7 @@ public class MaskUtilsTest {
         Assertions.assertEquals("a******x", MaskUtils.maskWechatId("alice_wx"));
         Assertions.assertEquals("t*m", MaskUtils.maskWechatId("tom"));
         // 长度 ≤ 2 整体脱敏
-        Assertions.assertEquals(MaskUtils.FULL_MASK, MaskUtils.maskWechatId("ab"));
+        Assertions.assertEquals(MaskUtils.TOO_SHORT_MASK, MaskUtils.maskWechatId("ab"));
         Assertions.assertNull(MaskUtils.maskWechatId(null));
     }
 
@@ -345,8 +352,8 @@ public class MaskUtilsTest {
     void testIpv4() {
         Assertions.assertEquals("192.168.*.*", MaskUtils.maskIpv4("192.168.1.100"));
         Assertions.assertNull(MaskUtils.maskIpv4(null));
-        Assertions.assertEquals(MaskUtils.FULL_MASK, MaskUtils.maskIpv4("not-an-ip"));
-        Assertions.assertEquals(MaskUtils.FULL_MASK, MaskUtils.maskIpv4("192.168.1"));
-        Assertions.assertEquals(MaskUtils.FULL_MASK, MaskUtils.maskIpv4("192.168.1.abc"));
+        Assertions.assertEquals(MaskUtils.TOO_SHORT_MASK, MaskUtils.maskIpv4("not-an-ip"));
+        Assertions.assertEquals(MaskUtils.TOO_SHORT_MASK, MaskUtils.maskIpv4("192.168.1"));
+        Assertions.assertEquals(MaskUtils.TOO_SHORT_MASK, MaskUtils.maskIpv4("192.168.1.abc"));
     }
 }

@@ -108,7 +108,7 @@ class MaskJacksonModuleTest {
     void annotationMasksOnOutputAndKeepsNull() {
         JsonMapper mapper = JsonUtils.getJsonMapper();
         Bean bean = new Bean("p@ss", "13812345678", "abcdefg", "abcdefg", "note", "text");
-        assertEquals("****", field(mapper, bean, "password"));
+        assertEquals("**********", field(mapper, bean, "password"));
         assertEquals("138****5678", field(mapper, bean, "mobile"));
         assertEquals("ab****efg", field(mapper, bean, "fixed"));
         assertEquals("ab**efg", field(mapper, bean, "byLength"));
@@ -187,11 +187,11 @@ class MaskJacksonModuleTest {
         // 规则是全局静态，关的场景要在登记之前验，用单独的类免得被前一个 mapper 的结果干扰
         MaskJacksonModule.registerNameRules(Map.of("PASS", MaskType.PASSWORD, "PWD", MaskType.PASSWORD, "cOoKiE", MaskType.PASSWORD));
         JsonMapper on = JsonMapper.builder().addModule(new MaskJacksonModule()).build();
-        assertEquals("{\"authPass\":\"****\",\"cookie\":\"****\"}", on.writeValueAsString(new Named("real", "c=1")));
+        assertEquals("{\"authPass\":\"**********\",\"cookie\":\"**********\"}", on.writeValueAsString(new Named("real", "c=1")));
 
         // 规则按原字段名匹配，不按 JSON 里的键
         Renamed bean = new Renamed("a", "b", "note");
-        assertEquals("{\"secretValue\":\"****\",\"plain\":\"****\",\"passNote\":\"note\"}", on.writeValueAsString(bean));
+        assertEquals("{\"secretValue\":\"**********\",\"plain\":\"**********\",\"passNote\":\"note\"}", on.writeValueAsString(bean));
     }
 
     /**
@@ -202,7 +202,7 @@ class MaskJacksonModuleTest {
     void nameRuleMatchesFieldNameOfPlainBean() {
         // 字段 password、getter getPassword：按字段名命中
         MaskJacksonModule.replaceNameRules(Map.of("pass", MaskType.PASSWORD));
-        assertEquals("{\"password\":\"****\"}", JsonUtils.toString(new PlainBean()));
+        assertEquals("{\"password\":\"**********\"}", JsonUtils.toString(new PlainBean()));
         assertEquals(MaskType.PASSWORD, MaskJacksonModule.maskTypeOf(fieldOf(PlainBean.class, "password")));
 
         // 词干 dpass 只出现在 getter 名 getPassword 里，字段名 password 不含它：出口不掩码，与写库兜底一致
@@ -212,8 +212,8 @@ class MaskJacksonModuleTest {
 
         // 只有 getter、没有同名字段的属性
         MaskJacksonModule.replaceNameRules(Map.of("pass", MaskType.PASSWORD));
-        assertEquals("{\"tpassword\":\"****\"}", JsonUtils.toString(new NoFieldBean()));
-        assertEquals("{\"password\":\"****\"}", JsonUtils.toString(new ComputedBean()));
+        assertEquals("{\"tpassword\":\"**********\"}", JsonUtils.toString(new NoFieldBean()));
+        assertEquals("{\"password\":\"**********\"}", JsonUtils.toString(new ComputedBean()));
         assertNull(MaskJacksonModule.maskTypeOf(fieldOf(ComputedBean.class, "name")));
     }
 

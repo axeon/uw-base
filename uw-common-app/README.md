@@ -113,7 +113,7 @@ result.onSuccess(updated -> SysDataHistoryHelper.saveHistory(updated, "更新后
 
 - 自动记录操作人上下文（非 web 环境下用户字段填默认值）。
 - 落库成功后才清除原实体的更新信息，避免失败时副作用泄漏。
-- 快照经 `JsonUtils` 序列化，实体上带 `@MaskData`（或命中已登记按名规则）的口令字段在快照里是掩码 `****`。
+- 快照经 `JsonUtils` 序列化，实体上带 `@MaskData`（或命中已登记按名规则）的口令字段在快照里是掩码 `**********`。
 - 落库失败不阻断主业务，仅记录 WARN 日志。
 
 配套查询参数：`SysDataHistoryQueryParam`；实体：`SysDataHistory`。

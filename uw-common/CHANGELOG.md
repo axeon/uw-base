@@ -2,6 +2,14 @@
 
 > 公共工具库（KryoUtils/SystemClock 等基础组件）。历史版本变更见 git 历史；自下一版本起在此登记。
 
+## 1.1.129
+
+- `MaskUtils.FULL_MASK` 改名为 `TOO_SHORT_MASK`（过短时的整体输出），固定掩码串另立常量 `FIXED_MASK`；两者取值不变，都是 `****`。
+- `MaskUtils.maskCnPlateNo`（`MaskType.CN_PLATE_NO`）改为保留前 3 位与末 2 位：`京A12345 -> 京A1**45`，新能源 8 位 `京AD12345 -> 京AD***45`；原先是只留前 2 位（`京A*****`），等于整个掩掉。长度 ≤ 5 时整体输出 `****`。
+- `MaskUtils.maskEmail`（`MaskType.EMAIL`）改为本地部分与域名都保留首尾各 1 位：`alice@example.com -> a***e@e*****e.com`（原先是 `a****@example.com`，域名不掩）；多级域名只掩顶级域名之前的那一段（`tom@mail.example.com -> t*m@mail.e*****e.com`），长度 2 的段是“首字符 + 1 个星号”。
+- `MaskUtils.maskPassword`（即 `@MaskData` / `MaskType.PASSWORD`、按名规则命中的口令字段）的固定输出由 `****` 改为 `**********`（新增常量 `MaskUtils.PASSWORD_MASK`）：页面上四个星号太短不好看。`isMask` 对口令仍只看“整个是星号”，回传的 `****` 依旧判为掩码。其余类型过短时仍整体输出 `****`。
+- `isMask` 的车牌、邮箱形状跟着上面两条变：`京A*****`、`a****@example.com` 这类旧形状不再判为掩码，修改接口回传它们会被当成新值（uw-dao 的写库兜底也拦不住）。
+
 ## 1.1.128
 
 - 新增 `uw.common.jackson.DateJacksonModule`：原先 `JsonUtils` 与 uw-common-app 各写一遍的日期序列化器、反序列化器收拢成一个模块，两边共用；行为不变。

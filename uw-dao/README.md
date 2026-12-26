@@ -519,7 +519,7 @@ param.PAGE(2).RESULT_NUM(20).REQUEST_TYPE(PageQueryParam.REQUEST_ALL);
 自定义查询参数类继承 `PageQueryParam`（或 `QueryParam`），字段加 `@QueryMeta` 注解：
 
 ```java
-public class UserQueryParam extends PageQueryParam<UserQueryParam> {
+public class UserQueryParam extends PageQueryParam {
 
     @Schema(description = "用户名（模糊匹配）")
     @QueryMeta(expr = "username like ?")
@@ -571,15 +571,16 @@ ResponseData<PageList<User>> resp = dao.list(User.class, param);
 | `"(c1 like ? or c2 like ?)"` | 多列 OR 匹配              | String（值同时绑定到两个占位符） |
 | `"state>=0"`                 | 无占位符（仅判断字段非 null 时激活） | 任意                  |
 
-> `like` 表达式有最小长度保护：`LIKE_QUERY_PARAM_MIN_LEN`（默认 3 字符），短于此长度时该条件被跳过，可通过
-`param.LIKE_QUERY_PARAM_MIN_LEN(1)` 调整。
+> `like` 表达式有最小长度保护：`LIKE_QUERY_PARAM_MIN_LEN`（默认 3 字符）。值长度不超过它时，`like` 自动降级为 `=`
+> 并去掉值里的 `%`（如 `%a%` 变成 `= 'a'`），让短关键词走索引；通配符由调用方给，框架不加。可通过
+> `param.LIKE_QUERY_PARAM_MIN_LEN(1)` 调整，`LIKE_QUERY_ENABLE(false)` 则让该参数对象里的 `like` 一律降级为 `=`。
 
 ### 6.4 排序支持
 
 子类通过覆盖 `ALLOWED_SORT_PROPERTY()` 定义允许排序的列（防 SQL 注入）：
 
 ```java
-public class UserQueryParam extends PageQueryParam<UserQueryParam> {
+public class UserQueryParam extends PageQueryParam {
 
     @Override
     public Map<String, String> ALLOWED_SORT_PROPERTY() {

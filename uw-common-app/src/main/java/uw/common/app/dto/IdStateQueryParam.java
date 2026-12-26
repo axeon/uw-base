@@ -11,7 +11,7 @@ import java.util.Map;
  * 基于 ID 与状态的查询参数。
  * <p>
  * 在 {@link IdQueryParam} 基础上增加 state/states/stateGte/stateLte/stateGt/stateLt 状态过滤字段，
- * 不带鉴权信息，适用于无租户隔离、需状态过滤的通用查询。
+ * 不带鉴权信息，适用于无租户隔离、需状态过滤的通用查询；可变参数构造器不带状态值时，states 按未设置处理。
  * </p>
  */
 public class IdStateQueryParam extends QueryParam<IdStateQueryParam> {
@@ -101,7 +101,7 @@ public class IdStateQueryParam extends QueryParam<IdStateQueryParam> {
      */
     public IdStateQueryParam(Serializable id, Integer... states) {
         this.id = id;
-        this.states = states;
+        this.states = states.length == 0 ? null : states;
     }
 
     /**
@@ -125,7 +125,7 @@ public class IdStateQueryParam extends QueryParam<IdStateQueryParam> {
      */
     public IdStateQueryParam(Serializable[] ids, Integer... states) {
         this.ids = ids;
-        this.states = states;
+        this.states = states.length == 0 ? null : states;
     }
 
     /**

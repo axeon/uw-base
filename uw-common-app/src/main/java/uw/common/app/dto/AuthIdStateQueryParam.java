@@ -13,8 +13,8 @@ import java.util.Map;
 /**
  * 自带鉴权信息、ID 与状态的查询参数类。
  * <p>
- * 在 {@link AuthIdQueryParam} 基础上增加 state/states/stateGte/stateLte 状态过滤字段，
- * 支持通过构造器显式传入 saasId，适用于按 ID + 状态查询的场景。
+ * 在 {@link AuthIdQueryParam} 基础上增加 state/states/stateGte/stateLte/stateGt/stateLt 状态过滤字段，
+ * 支持通过构造器显式传入 saasId，适用于按 ID + 状态查询的场景；可变参数构造器不带状态值时，states 按未设置处理。
  * </p>
  */
 public class AuthIdStateQueryParam extends QueryParam<AuthIdStateQueryParam> {
@@ -60,6 +60,20 @@ public class AuthIdStateQueryParam extends QueryParam<AuthIdStateQueryParam> {
     @QueryMeta(expr = "state<=?")
     @Schema(title = "小于等于状态值: -1: 删除 0: 冻结 1: 正常", description = "小于等于状态值: -1: 删除 0: 冻结 1: 正常")
     private Integer stateLte;
+
+    /**
+     * 大于状态值: -1: 删除 0: 冻结 1: 正常。
+     */
+    @QueryMeta(expr = "state>?")
+    @Schema(title = "大于状态值: -1: 删除 0: 冻结 1: 正常", description = "大于状态值: -1: 删除 0: 冻结 1: 正常")
+    private Integer stateGt;
+
+    /**
+     * 小于状态值: -1: 删除 0: 冻结 1: 正常。
+     */
+    @QueryMeta(expr = "state<?")
+    @Schema(title = "小于状态值: -1: 删除 0: 冻结 1: 正常", description = "小于状态值: -1: 删除 0: 冻结 1: 正常")
+    private Integer stateLt;
 
     /**
      * saasId。
@@ -118,7 +132,7 @@ public class AuthIdStateQueryParam extends QueryParam<AuthIdStateQueryParam> {
     public AuthIdStateQueryParam(Long saasId, Serializable id, Integer... states) {
         this.saasId = saasId;
         this.id = id;
-        this.states = states;
+        this.states = states.length == 0 ? null : states;
     }
 
     /**
@@ -144,7 +158,7 @@ public class AuthIdStateQueryParam extends QueryParam<AuthIdStateQueryParam> {
     public AuthIdStateQueryParam(Long saasId, Serializable[] ids, Integer... states) {
         this.saasId = saasId;
         this.ids = ids;
-        this.states = states;
+        this.states = states.length == 0 ? null : states;
     }
 
     /**
@@ -169,7 +183,7 @@ public class AuthIdStateQueryParam extends QueryParam<AuthIdStateQueryParam> {
      */
     public AuthIdStateQueryParam(Serializable id, Integer... states) {
         this.id = id;
-        this.states = states;
+        this.states = states.length == 0 ? null : states;
         bindSaasId();
     }
 
@@ -195,7 +209,7 @@ public class AuthIdStateQueryParam extends QueryParam<AuthIdStateQueryParam> {
      */
     public AuthIdStateQueryParam(Serializable[] ids, Integer... states) {
         this.ids = ids;
-        this.states = states;
+        this.states = states.length == 0 ? null : states;
         bindSaasId();
     }
 
@@ -398,6 +412,50 @@ public class AuthIdStateQueryParam extends QueryParam<AuthIdStateQueryParam> {
      */
     public AuthIdStateQueryParam stateLte(Integer stateLte) {
         setStateLte(stateLte);
+        return this;
+    }
+
+    /**
+     * 获取大于-1: 删除; 0: 冻结; 1: 启用。
+     */
+    public Integer getStateGt() {
+        return this.stateGt;
+    }
+
+    /**
+     * 设置大于-1: 删除; 0: 冻结; 1: 启用。
+     */
+    public void setStateGt(Integer stateGt) {
+        this.stateGt = stateGt;
+    }
+
+    /**
+     * 设置大于-1: 删除; 0: 冻结; 1: 启用链式调用。
+     */
+    public AuthIdStateQueryParam stateGt(Integer stateGt) {
+        setStateGt(stateGt);
+        return this;
+    }
+
+    /**
+     * 获取小于-1: 删除; 0: 冻结; 1: 启用。
+     */
+    public Integer getStateLt() {
+        return this.stateLt;
+    }
+
+    /**
+     * 设置小于-1: 删除; 0: 冻结; 1: 启用。
+     */
+    public void setStateLt(Integer stateLt) {
+        this.stateLt = stateLt;
+    }
+
+    /**
+     * 设置小于-1: 删除; 0: 冻结; 1: 启用链式调用。
+     */
+    public AuthIdStateQueryParam stateLt(Integer stateLt) {
+        setStateLt(stateLt);
         return this;
     }
 

@@ -43,4 +43,14 @@ class IdStateQueryParamTest {
         assertThat(result.getSql().toString()).isEqualTo(" where 1=1 and id=? and state=?");
         assertThat(result.getParamList()).containsExactly(100L, 1);
     }
+    /**
+     * 可变参数构造器不带状态值时，states 按未设置处理，不拼出没有绑定值的 state in (?)。
+     */
+    @Test
+    void parseQueryParam_varargsWithoutStates() {
+        QueryParamResult result = QueryParamUtils.parseQueryParam(new IdStateQueryParam(100L));
+
+        assertThat(result.getSql().toString()).isEqualTo(" where 1=1 and id=?");
+        assertThat(result.getParamList()).containsExactly(100L);
+    }
 }

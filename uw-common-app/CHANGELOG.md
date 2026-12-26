@@ -2,6 +2,11 @@
 
 > 通用应用自动配置（Swagger/LB 缓存禁用/优雅停机等）。历史版本变更见 git 历史；自下一版本起在此登记。
 
+## 1.1.128
+
+- `AuthIdStateQueryParam` 新增 `stateGt`（`state>?`）与 `stateLt`（`state<?`）两个开区间状态过滤字段，与 `IdStateQueryParam` 对齐。
+- `IdStateQueryParam` / `AuthIdStateQueryParam` 的可变参数构造器（`Integer... states`）不带状态值时，`states` 按未设置处理。此前留下空数组，拼出没有绑定值的 `state in (?)`，执行时报参数个数不符。
+
 ## 1.1.127
 
 - `commonAppJsonMapperCustomizer` 挂上 uw-common 的口令掩码模块：带 `@MaskData`（或命中已登记按名规则）的字符串属性在接口响应里输出掩码；请求体原样接收。与 `JsonUtils` 行为一致。没打注解、没登记规则的应用行为不变。
